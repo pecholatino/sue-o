@@ -152,13 +152,20 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
   // --- Modern Compose Voice Recording Studio ---
 
   fun openRecordingStudio(dayIndex: Int) {
+    if (_studioState.value.phase == StudioPhase.RECORDING) {
+      recordingTickerJob?.cancel()
+      recordingTickerJob = null
+      recorder.stopAndRelease()
+      repository.discardTempRecording()
+    }
     stopPreviewPlayback()
+    val safeDay = dayIndex.coerceIn(0, 6)
     val session = _activeSession.value
-    val exists = repository.hasVoice(session, dayIndex)
+    val exists = repository.hasVoice(session, safeDay)
     _studioState.value =
       RecordingStudioState(
         isVisible = true,
-        dayIndex = dayIndex,
+        dayIndex = safeDay,
         phase = if (exists) StudioPhase.SAVED else StudioPhase.READY,
         hasExistingRecording = exists,
         statusMessage = if (exists) "Ya tienes una grabación para este día" else null,
@@ -369,6 +376,24 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
           delay(100L)
         }
       }
+  }
+
+  fun toggleTodayVoicePreview() {
+    val today = TutaKillaAffirmations.todayDayIndex()
+    if (!repository.hasVoice(_activeSession.value, today)) return
+    toggleCardPreview(today, AudioKind.VOICE)
+  }
+
+  fun toggleAvailableMusicPreview() {
+    val session = _activeSession.value
+    val today = TutaKillaAffirmations.todayDayIndex()
+    val targetDay =
+      if (repository.hasMusic(session, today)) {
+        today
+      } else {
+        (0..6).firstOrNull { repository.hasMusic(session, it) } ?: return
+      }
+    toggleCardPreview(targetDay, AudioKind.MUSIC)
   }
 
   fun stopPreviewPlayback() {

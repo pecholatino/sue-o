@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -62,9 +65,14 @@ fun SessionSelectScreen(
   sessionType: SessionType,
   hasTodayVoice: Boolean,
   hasAvailableMusic: Boolean,
+  isPlayingVoicePreview: Boolean,
+  isPlayingMusicPreview: Boolean,
+  previewProgress: Float,
   onBackToPortada: () -> Unit,
   onOpenRecording: () -> Unit,
   onOpenQrTest: () -> Unit,
+  onToggleVoicePreview: () -> Unit,
+  onToggleMusicPreview: () -> Unit,
   onStartSession: (PlaybackMode) -> Unit,
 ) {
   val todayAffirmation = TutaKillaAffirmations.forToday(sessionType)
@@ -86,7 +94,7 @@ fun SessionSelectScreen(
           .padding(horizontal = 16.dp, vertical = 12.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      // Top sticky-style pill bar matching .barraSticky
+      // Top pill bar matching .barraSticky
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -237,55 +245,124 @@ fun SessionSelectScreen(
 
       Spacer(modifier = Modifier.height(14.dp))
 
-      // 3 stacked healing green launch buttons matching V91/V92/V102
+      // Healing green launch buttons: Voice (+ Escuchar), Music (+ Escuchar), Screen only
       Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        SessionActionButton(
-          title = "🔊 con voz",
-          subtitle =
-            if (hasTodayVoice) null
-            else "Falta grabar hoy (${todayAffirmation.dayName}) • Toca para grabar",
-          gradient = Brush.linearGradient(listOf(HealingGreenDarkStart, HealingGreenDarkEnd)),
-          textColor = HealingGreenText,
-          enabledStyle = hasTodayVoice,
-          border = null,
-          testTag = "btn_iniciar_con_voz",
-          onClick = {
-            if (hasTodayVoice) {
-              onStartSession(PlaybackMode.VOICE)
-            } else {
-              onOpenRecording()
-            }
-          },
-        )
+        // Row 1: con voz + Escuchar
+        Column(modifier = Modifier.fillMaxWidth()) {
+          Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            SessionActionButton(
+              modifier = Modifier.weight(1f).fillMaxHeight(),
+              title = "🔊 con voz",
+              subtitle =
+                if (hasTodayVoice) "Hoy: ${todayAffirmation.dayName}"
+                else "Falta grabar hoy • Toca",
+              gradient = Brush.linearGradient(listOf(HealingGreenDarkStart, HealingGreenDarkEnd)),
+              textColor = HealingGreenText,
+              enabledStyle = hasTodayVoice,
+              clickableEnabled = true,
+              border = null,
+              testTag = "btn_iniciar_con_voz",
+              onClick = {
+                if (hasTodayVoice) {
+                  onStartSession(PlaybackMode.VOICE)
+                } else {
+                  onOpenRecording()
+                }
+              },
+            )
 
-        SessionActionButton(
-          title = "🎵 con música",
-          subtitle =
-            if (hasAvailableMusic) "con tu música subida"
-            else "Falta subir música • Toca para subir",
-          gradient = Brush.linearGradient(listOf(HealingSageStart, HealingSageEnd)),
-          textColor = HealingSageText,
-          enabledStyle = hasAvailableMusic,
-          border = null,
-          testTag = "btn_iniciar_con_musica",
-          onClick = {
-            if (hasAvailableMusic) {
-              onStartSession(PlaybackMode.MUSIC)
-            } else {
-              onOpenRecording()
-            }
-          },
-        )
+            SessionActionButton(
+              modifier = Modifier.weight(0.56f).fillMaxHeight(),
+              title = if (isPlayingVoicePreview) "⏹️ Detener" else "🎧 Escuchar",
+              subtitle = if (hasTodayVoice) "Tu voz" else "Sin voz",
+              gradient = Brush.linearGradient(listOf(HealingGreenDarkStart, HealingGreenDarkEnd)),
+              textColor = HealingGreenText,
+              enabledStyle = hasTodayVoice,
+              clickableEnabled = hasTodayVoice,
+              border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+              testTag = "btn_escuchar_voz_hoy",
+              onClick = onToggleVoicePreview,
+            )
+          }
 
+          if (isPlayingVoicePreview) {
+            Spacer(modifier = Modifier.height(6.dp))
+            LinearProgressIndicator(
+              progress = { previewProgress },
+              modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
+              color = MoonGoldWarm,
+              trackColor = Color.White.copy(alpha = 0.16f),
+            )
+          }
+        }
+
+        // Row 2: con música + Escuchar
+        Column(modifier = Modifier.fillMaxWidth()) {
+          Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            SessionActionButton(
+              modifier = Modifier.weight(1f).fillMaxHeight(),
+              title = "🎵 con música",
+              subtitle =
+                if (hasAvailableMusic) "con tu música subida"
+                else "Falta subir • Toca",
+              gradient = Brush.linearGradient(listOf(HealingSageStart, HealingSageEnd)),
+              textColor = HealingSageText,
+              enabledStyle = hasAvailableMusic,
+              clickableEnabled = true,
+              border = null,
+              testTag = "btn_iniciar_con_musica",
+              onClick = {
+                if (hasAvailableMusic) {
+                  onStartSession(PlaybackMode.MUSIC)
+                } else {
+                  onOpenRecording()
+                }
+              },
+            )
+
+            SessionActionButton(
+              modifier = Modifier.weight(0.56f).fillMaxHeight(),
+              title = if (isPlayingMusicPreview) "⏹️ Detener" else "🎧 Escuchar",
+              subtitle = if (hasAvailableMusic) "Tu música" else "Sin música",
+              gradient = Brush.linearGradient(listOf(HealingSageStart, HealingSageEnd)),
+              textColor = HealingSageText,
+              enabledStyle = hasAvailableMusic,
+              clickableEnabled = hasAvailableMusic,
+              border = BorderStroke(1.dp, HealingGreenDarkStart.copy(alpha = 0.35f)),
+              testTag = "btn_escuchar_musica_hoy",
+              onClick = onToggleMusicPreview,
+            )
+          }
+
+          if (isPlayingMusicPreview) {
+            Spacer(modifier = Modifier.height(6.dp))
+            LinearProgressIndicator(
+              progress = { previewProgress },
+              modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
+              color = MoonGoldWarm,
+              trackColor = Color.White.copy(alpha = 0.16f),
+            )
+          }
+        }
+
+        // Row 3: solo pantalla
         SessionActionButton(
+          modifier = Modifier.fillMaxWidth(),
           title = "✨ solo pantalla",
           subtitle = null,
           gradient = Brush.linearGradient(listOf(HealingMintStart, HealingMintEnd)),
           textColor = HealingMintText,
           enabledStyle = true,
+          clickableEnabled = true,
           border = BorderStroke(1.dp, HealingSageEnd),
           testTag = "btn_iniciar_solo_pantalla",
           onClick = { onStartSession(PlaybackMode.SCREEN_ONLY) },
@@ -297,23 +374,24 @@ fun SessionSelectScreen(
 
 @Composable
 private fun SessionActionButton(
+  modifier: Modifier = Modifier,
   title: String,
   subtitle: String?,
   gradient: Brush,
   textColor: Color,
   enabledStyle: Boolean,
+  clickableEnabled: Boolean,
   border: BorderStroke?,
   testTag: String,
   onClick: () -> Unit,
 ) {
   Surface(
     modifier =
-      Modifier
-        .fillMaxWidth()
+      modifier
         .minimumInteractiveComponentSize()
         .alpha(if (enabledStyle) 1f else 0.48f)
         .clip(RoundedCornerShape(14.dp))
-        .clickable(onClick = onClick)
+        .clickable(enabled = clickableEnabled, onClick = onClick)
         .testTag(testTag),
     shape = RoundedCornerShape(14.dp),
     color = Color.Transparent,
@@ -323,17 +401,17 @@ private fun SessionActionButton(
     Box(
       modifier =
         Modifier
-          .fillMaxWidth()
+          .fillMaxSize()
           .background(gradient)
-          .padding(horizontal = 14.dp, vertical = 15.dp),
+          .padding(horizontal = 10.dp, vertical = 14.dp),
       contentAlignment = Alignment.Center,
     ) {
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
           text = title,
-          fontSize = 15.sp,
+          fontSize = 14.5.sp,
           fontWeight = FontWeight.Black,
-          letterSpacing = 0.3.sp,
+          letterSpacing = 0.2.sp,
           color = textColor,
           textAlign = TextAlign.Center,
         )

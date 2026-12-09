@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,11 +33,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.model.SessionType
 import com.example.ui.theme.CreamText
 import com.example.ui.theme.MoonAmber
@@ -227,6 +231,27 @@ fun PortadaScreen(
             fontWeight = FontWeight.SemiBold,
             color = MoonGold,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+          )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Strategic subtle brand signature badge in high-contrast soft cream so dark logo text is crisp
+        Surface(
+          shape = RoundedCornerShape(12.dp),
+          color = Color(0xFFF6F4EE).copy(alpha = 0.94f),
+          border = BorderStroke(1.dp, MoonGold.copy(alpha = 0.35f)),
+          shadowElevation = 2.dp,
+        ) {
+          Image(
+            painter = painterResource(id = R.drawable.omar_logo_electronica),
+            contentDescription = "Logo OMAR Ingeniería Electrónica",
+            contentScale = ContentScale.Fit,
+            modifier =
+              Modifier
+                .padding(horizontal = 12.dp, vertical = 5.dp)
+                .height(34.dp)
+                .testTag("img_logo_omar"),
           )
         }
       }

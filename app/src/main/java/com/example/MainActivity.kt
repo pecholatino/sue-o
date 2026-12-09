@@ -14,8 +14,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.model.PlaybackMode
+import com.example.ui.AudioKind
 import com.example.ui.TutaKillaViewModel
 import com.example.ui.screens.ActiveSessionScreen
+import com.example.ui.screens.DayDetailRecordingScreen
 import com.example.ui.screens.InfoScreen
 import com.example.ui.screens.PortadaScreen
 import com.example.ui.screens.QrTestScreen
@@ -27,6 +29,7 @@ object TutaKillaRoutes {
   const val PORTADA = "portada"
   const val SESSION_SELECT = "session_select"
   const val RECORDING = "recording"
+  const val DAY_RECORDING = "day_recording"
   const val INFO = "info"
   const val QR_TEST = "qr_test"
   const val ACTIVE_SESSION = "active_session"
@@ -57,7 +60,6 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
   val previewState by viewModel.previewState.collectAsStateWithLifecycle()
   val studioState by viewModel.studioState.collectAsStateWithLifecycle()
   val therapyState by viewModel.therapyState.collectAsStateWithLifecycle()
-  val userBanner by viewModel.userBanner.collectAsStateWithLifecycle()
   val qrTestUrl by viewModel.qrTestUrl.collectAsStateWithLifecycle()
 
   NavHost(
@@ -83,21 +85,34 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
       val todayIndex = com.example.model.TutaKillaAffirmations.todayDayIndex()
       val hasTodayVoice = voiceDays.getOrNull(todayIndex) == true
       val hasAvailableMusic = musicDays.any { it }
+      val isPlayingVoicePreview =
+        previewState.playingKind == com.example.ui.AudioKind.VOICE &&
+          previewState.playingDayIndex != null
+      val isPlayingMusicPreview =
+        previewState.playingKind == com.example.ui.AudioKind.MUSIC &&
+          previewState.playingDayIndex != null
       SessionSelectScreen(
         sessionType = activeSession,
         hasTodayVoice = hasTodayVoice,
         hasAvailableMusic = hasAvailableMusic,
+        isPlayingVoicePreview = isPlayingVoicePreview,
+        isPlayingMusicPreview = isPlayingMusicPreview,
+        previewProgress = previewState.progress,
         onBackToPortada = {
           viewModel.stopPreviewPlayback()
           navController.popBackStack(TutaKillaRoutes.PORTADA, inclusive = false)
         },
         onOpenRecording = {
+          viewModel.stopPreviewPlayback()
           viewModel.refreshWeekStatus()
           navController.navigate(TutaKillaRoutes.RECORDING)
         },
         onOpenQrTest = {
+          viewModel.stopPreviewPlayback()
           navController.navigate(TutaKillaRoutes.QR_TEST)
         },
+        onToggleVoicePreview = { viewModel.toggleTodayVoicePreview() },
+        onToggleMusicPreview = { viewModel.toggleAvailableMusicPreview() },
         onStartSession = { mode ->
           viewModel.startTherapySession(activeSession, mode, isTestMode = false)
           navController.navigate(TutaKillaRoutes.ACTIVE_SESSION)
@@ -110,24 +125,36 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
         sessionType = activeSession,
         voiceDays = voiceDays,
         musicDays = musicDays,
-        previewState = previewState,
-        studioState = studioState,
-        bannerMessage = userBanner,
-        onDismissBanner = { viewModel.clearBanner() },
         onBack = {
+          navController.popBackStack()
+        },
+        onSelectDay = { dayIndex ->
+          viewModel.openRecordingStudio(dayIndex)
+          navController.navigate(TutaKillaRoutes.DAY_RECORDING)
+        },
+      )
+    }
+
+    composable(TutaKillaRoutes.DAY_RECORDING) {
+      val dayIdx = studioState.dayIndex.coerceIn(0, 6)
+      DayDetailRecordingScreen(
+        sessionType = activeSession,
+        studioState = studioState,
+        hasVoice = voiceDays.getOrNull(dayIdx) == true,
+        hasMusic = musicDays.getOrNull(dayIdx) == true,
+        previewState = previewState,
+        onBackToDays = {
           viewModel.closeRecordingStudio()
           navController.popBackStack()
         },
-        onOpenStudioForDay = { dayIndex -> viewModel.openRecordingStudio(dayIndex) },
-        onToggleCardPreview = { dayIndex, kind -> viewModel.toggleCardPreview(dayIndex, kind) },
-        onImportAudioForDay = { dayIndex, kind, uri ->
-          viewModel.importAudioForDay(dayIndex, kind, uri)
-        },
-        onDeleteAudioForDay = { dayIndex, kind -> viewModel.deleteAudioForDay(dayIndex, kind) },
+        onSwitchDay = { newDay -> viewModel.openRecordingStudio(newDay) },
         onStartRecording = { viewModel.startInAppRecording() },
         onStopAndSaveRecording = { viewModel.stopAndSaveInAppRecording() },
         onCancelRecording = { viewModel.cancelActiveRecording() },
-        onToggleStudioPreview = { viewModel.toggleStudioPreview() },
+        onToggleVoicePreview = { viewModel.toggleStudioPreview() },
+        onImportAudio = { kind, uri -> viewModel.importAudioForDay(dayIdx, kind, uri) },
+        onDeleteAudio = { kind -> viewModel.deleteAudioForDay(dayIdx, kind) },
+        onToggleMusicPreview = { viewModel.toggleCardPreview(dayIdx, AudioKind.MUSIC) },
         onPermissionResult = { granted, permanentlyDenied ->
           if (!granted) {
             viewModel.showMicrophonePermissionHelp(permanentlyDenied)
@@ -137,7 +164,6 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
           viewModel.dismissPermissionHelp()
           viewModel.startInAppRecording()
         },
-        onCloseStudio = { viewModel.closeRecordingStudio() },
       )
     }
 

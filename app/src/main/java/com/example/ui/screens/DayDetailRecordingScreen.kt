@@ -94,6 +94,7 @@ import com.example.ui.AudioKind
 import com.example.ui.PreviewPlaybackState
 import com.example.ui.RecordingStudioState
 import com.example.ui.StudioPhase
+import com.example.ui.components.TutaKillaCompactHeader
 import com.example.ui.theme.AmberPhraseBg
 import com.example.ui.theme.AmberPhraseBorder
 import com.example.ui.theme.DeepNightCard
@@ -222,9 +223,11 @@ fun DayDetailRecordingScreen(
           .fillMaxSize()
           .windowInsetsPadding(WindowInsets.safeDrawing)
           .verticalScroll(rememberScrollState())
-          .padding(horizontal = 16.dp, vertical = 12.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+          .padding(horizontal = 16.dp, vertical = 8.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+      TutaKillaCompactHeader()
+
       // Top navigation: Back to days + Quick Previous/Next day switcher
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -313,7 +316,7 @@ fun DayDetailRecordingScreen(
         border = BorderStroke(1.5.dp, MoonGoldWarm.copy(alpha = 0.5f)),
       ) {
         Column(
-          modifier = Modifier.padding(18.dp),
+          modifier = Modifier.padding(14.dp),
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
           FlowRow(
@@ -335,23 +338,23 @@ fun DayDetailRecordingScreen(
             }
           }
 
-          Spacer(modifier = Modifier.height(10.dp))
+          Spacer(modifier = Modifier.height(8.dp))
 
           Text(
             text = "${sessionType.labelShort} • Día ${dayIndex + 1} - ${affirmation.dayName}",
-            fontSize = 16.sp,
+            fontSize = 15.5.sp,
             fontWeight = FontWeight.Bold,
             color = MoonGold,
             textAlign = TextAlign.Center,
           )
           Text(
             text = affirmation.theme,
-            fontSize = 12.5.sp,
+            fontSize = 12.sp,
             color = MutedLavender,
             textAlign = TextAlign.Center,
           )
 
-          Spacer(modifier = Modifier.height(12.dp))
+          Spacer(modifier = Modifier.height(10.dp))
 
           // High-contrast Teleprompter Phrase Box
           Surface(
@@ -361,21 +364,21 @@ fun DayDetailRecordingScreen(
             border = BorderStroke(2.dp, AmberPhraseBorder),
           ) {
             Column(
-              modifier = Modifier.padding(16.dp),
+              modifier = Modifier.padding(12.dp),
               horizontalAlignment = Alignment.CenterHorizontally,
             ) {
               Text(
                 text = "Lee esta frase lento y con voz suave:",
-                fontSize = 12.sp,
+                fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF7A5620),
                 textAlign = TextAlign.Center,
               )
-              Spacer(modifier = Modifier.height(6.dp))
+              Spacer(modifier = Modifier.height(4.dp))
               Text(
                 text = "“${affirmation.text}”",
-                fontSize = 20.sp,
-                lineHeight = 28.sp,
+                fontSize = 18.sp,
+                lineHeight = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
                 fontStyle = FontStyle.Italic,
                 color = Color(0xFF111111),
@@ -384,7 +387,7 @@ fun DayDetailRecordingScreen(
             }
           }
 
-          Spacer(modifier = Modifier.height(16.dp))
+          Spacer(modifier = Modifier.height(12.dp))
 
           if (studioState.phase == StudioPhase.PERMISSION_NEEDED) {
             FriendlyMicPermissionCard(
@@ -473,7 +476,7 @@ fun DayDetailRecordingScreen(
                 modifier =
                   Modifier
                     .fillMaxWidth()
-                    .height(60.dp)
+                    .height(54.dp)
                     .testTag("btn_estudio_detener"),
                 shape = RoundedCornerShape(16.dp),
                 colors =
@@ -486,17 +489,17 @@ fun DayDetailRecordingScreen(
                   imageVector = Icons.Rounded.Stop,
                   contentDescription = null,
                   tint = RecordCoral,
-                  modifier = Modifier.size(26.dp),
+                  modifier = Modifier.size(24.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                   text = "DETENER Y GUARDAR",
-                  fontSize = 16.sp,
+                  fontSize = 15.5.sp,
                   fontWeight = FontWeight.Black,
                 )
               }
 
-              Spacer(modifier = Modifier.height(6.dp))
+              Spacer(modifier = Modifier.height(4.dp))
 
               TextButton(
                 onClick = onCancelRecording,
@@ -511,7 +514,7 @@ fun DayDetailRecordingScreen(
                 modifier =
                   Modifier
                     .fillMaxWidth()
-                    .height(58.dp)
+                    .height(52.dp)
                     .testTag("btn_estudio_grabar"),
                 shape = RoundedCornerShape(16.dp),
                 colors =
@@ -622,12 +625,12 @@ fun DayDetailRecordingScreen(
       // Dedicated Music Card for this single day
       Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         color = Color.White,
       ) {
         Column(
-          modifier = Modifier.padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(10.dp),
+          modifier = Modifier.padding(13.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Row(
             modifier = Modifier.fillMaxWidth(),
@@ -754,8 +757,6 @@ fun DayDetailRecordingScreen(
           }
         }
       }
-
-      Spacer(modifier = Modifier.height(16.dp))
     }
   }
 
@@ -877,14 +878,14 @@ private fun InlineAudioWaveform(
     }
 
   Surface(
-    modifier = Modifier.fillMaxWidth().height(64.dp),
+    modifier = Modifier.fillMaxWidth().height(50.dp),
     shape = RoundedCornerShape(14.dp),
     color = NightIndigoBg,
     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
   ) {
     Canvas(
       modifier =
-        Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 14.dp, vertical = 10.dp)
+        Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 14.dp, vertical = 8.dp)
     ) {
       val count = amplitudes.size.coerceAtLeast(1)
       val slotWidth = size.width / count

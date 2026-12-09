@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import com.example.model.PlaybackMode
 import com.example.model.SessionType
 import com.example.model.TutaKillaAffirmations
+import com.example.ui.components.TutaKillaCompactHeader
 import com.example.ui.theme.HealingGreenDarkEnd
 import com.example.ui.theme.HealingGreenDarkStart
 import com.example.ui.theme.HealingGreenText
@@ -91,9 +92,13 @@ fun SessionSelectScreen(
           .fillMaxSize()
           .windowInsetsPadding(WindowInsets.safeDrawing)
           .verticalScroll(rememberScrollState())
-          .padding(horizontal = 16.dp, vertical = 12.dp),
+          .padding(horizontal = 16.dp, vertical = 10.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+      TutaKillaCompactHeader()
+
+      Spacer(modifier = Modifier.height(10.dp))
+
       // Top pill bar matching .barraSticky
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -178,7 +183,7 @@ fun SessionSelectScreen(
         }
       }
 
-      Spacer(modifier = Modifier.height(28.dp))
+      Spacer(modifier = Modifier.height(16.dp))
 
       // Colored session card matching .btnPrincipal
       Surface(

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.TutaKillaCompactHeader
 import com.example.ui.theme.AmberPhraseBorder
 import com.example.ui.theme.MoonGoldWarm
 import com.example.ui.theme.NightIndigoBg
@@ -59,9 +60,11 @@ fun InfoScreen(onBackToPortada: () -> Unit) {
           .fillMaxSize()
           .windowInsetsPadding(WindowInsets.safeDrawing)
           .verticalScroll(rememberScrollState())
-          .padding(horizontal = 16.dp, vertical = 12.dp),
+          .padding(horizontal = 16.dp, vertical = 8.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+      TutaKillaCompactHeader()
+
       Surface(
         modifier =
           Modifier

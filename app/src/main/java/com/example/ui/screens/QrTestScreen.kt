@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.model.SessionType
+import com.example.ui.components.TutaKillaCompactHeader
 import com.example.ui.theme.DeepNightCard
 import com.example.ui.theme.HealingGreenDarkEnd
 import com.example.ui.theme.HealingGreenDarkStart
@@ -211,9 +212,13 @@ fun QrTestScreen(
           .widthIn(max = 420.dp)
           .fillMaxSize()
           .windowInsetsPadding(WindowInsets.safeDrawing),
-      contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+      item {
+        TutaKillaCompactHeader()
+      }
+
       item {
         Surface(
           modifier =
@@ -378,7 +383,7 @@ fun QrTestScreen(
               Surface(
                 modifier =
                   Modifier
-                    .size(256.dp)
+                    .size(220.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .clickable { showFullscreenQr = true },
                 shape = RoundedCornerShape(16.dp),

@@ -85,7 +85,7 @@ fun PortadaScreen(
           .fillMaxSize()
           .windowInsetsPadding(WindowInsets.safeDrawing)
           .verticalScroll(rememberScrollState())
-          .padding(horizontal = 20.dp, vertical = 12.dp),
+          .padding(horizontal = 18.dp, vertical = 6.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -97,8 +97,7 @@ fun PortadaScreen(
         Box(
           modifier =
             Modifier
-              .padding(top = 6.dp, bottom = 4.dp)
-              .size(74.dp)
+              .size(56.dp)
               .background(
                 brush =
                   Brush.radialGradient(
@@ -107,13 +106,33 @@ fun PortadaScreen(
               ),
           contentAlignment = Alignment.Center,
         ) {
-          Text(text = "🌙", fontSize = 44.sp)
+          Text(text = "🌙", fontSize = 36.sp)
         }
 
         Text(
           text = "KICHWA • NOCHE DE LUNA",
-          fontSize = 11.sp,
+          fontSize = 10.5.sp,
           letterSpacing = 1.2.sp,
+          color = MoonAmber,
+          textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+          text = "TUTA KILLA",
+          fontSize = 26.sp,
+          fontWeight = FontWeight.Bold,
+          letterSpacing = 3.sp,
+          color = MoonGold,
+          textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(2.dp))
+
+        Text(
+          text = "Noche de Luna",
+          fontSize = 14.5.sp,
           color = MoonAmber,
           textAlign = TextAlign.Center,
         )
@@ -121,50 +140,30 @@ fun PortadaScreen(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-          text = "TUTA KILLA",
-          fontSize = 28.sp,
-          fontWeight = FontWeight.Bold,
-          letterSpacing = 3.sp,
-          color = MoonGold,
-          textAlign = TextAlign.Center,
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-          text = "Noche de Luna",
-          fontSize = 16.sp,
-          color = MoonAmber,
-          textAlign = TextAlign.Center,
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        Text(
           text = "✨ Duerme con la luna, despierta con el sol ✨",
-          fontSize = 14.5.sp,
+          fontSize = 13.5.sp,
           fontWeight = FontWeight.SemiBold,
           color = MoonGold,
           letterSpacing = 0.4.sp,
           textAlign = TextAlign.Center,
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(5.dp))
 
         Text(
           text =
             "Luz + sonido + tu voz, en sincronía para calmar tu mente y llevarte al sueño profundo.",
-          fontSize = 13.sp,
-          lineHeight = 19.sp,
+          fontSize = 12.5.sp,
+          lineHeight = 17.sp,
           color = CreamText,
           textAlign = TextAlign.Center,
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         Column(
           modifier = Modifier.fillMaxWidth(),
-          verticalArrangement = Arrangement.spacedBy(10.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           PortadaCategoryCard(
             emoji = SessionType.SUENIO.emoji,
@@ -200,20 +199,20 @@ fun PortadaScreen(
         }
       }
 
-      Spacer(modifier = Modifier.height(14.dp))
+      Spacer(modifier = Modifier.height(8.dp))
 
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(bottom = 6.dp),
+        modifier = Modifier.padding(bottom = 2.dp),
       ) {
         Text(
           text = "🎧 Ponte audífonos · 🌑 Apaga la luz · 🌬️ Respira lento",
-          fontSize = 11.5.sp,
-          lineHeight = 17.sp,
+          fontSize = 11.sp,
+          lineHeight = 15.sp,
           color = CreamText.copy(alpha = 0.85f),
           textAlign = TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Surface(
           modifier =
             Modifier
@@ -227,14 +226,14 @@ fun PortadaScreen(
         ) {
           Text(
             text = "📲 QR Pruebas en teléfono",
-            fontSize = 11.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             color = MoonGold,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
           )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         // Strategic subtle brand signature badge in high-contrast soft cream so dark logo text is crisp
         Surface(
@@ -249,8 +248,8 @@ fun PortadaScreen(
             contentScale = ContentScale.Fit,
             modifier =
               Modifier
-                .padding(horizontal = 12.dp, vertical = 5.dp)
-                .height(34.dp)
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .height(30.dp)
                 .testTag("img_logo_omar"),
           )
         }
@@ -289,26 +288,26 @@ private fun PortadaCategoryCard(
         modifier =
           Modifier
             .width(4.dp)
-            .height(64.dp)
+            .height(54.dp)
             .background(accentColor)
       )
       Row(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(text = emoji, fontSize = 24.sp)
-        Spacer(modifier = Modifier.width(14.dp))
+        Text(text = emoji, fontSize = 22.sp)
+        Spacer(modifier = Modifier.width(12.dp))
         Column {
           Text(
             text = title,
-            fontSize = 16.sp,
+            fontSize = 15.5.sp,
             fontWeight = FontWeight.SemiBold,
             color = Color.White,
           )
-          Spacer(modifier = Modifier.height(2.dp))
+          Spacer(modifier = Modifier.height(1.dp))
           Text(
             text = subtitle,
-            fontSize = 12.sp,
+            fontSize = 11.5.sp,
             color = Color(0xFFE0D8C8),
           )
         }
@@ -340,26 +339,26 @@ private fun PortadaInfoCard(onClick: () -> Unit) {
         modifier =
           Modifier
             .width(4.dp)
-            .height(64.dp)
+            .height(54.dp)
             .background(MoonGold)
       )
       Row(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(text = "💡", fontSize = 24.sp)
-        Spacer(modifier = Modifier.width(14.dp))
+        Text(text = "💡", fontSize = 22.sp)
+        Spacer(modifier = Modifier.width(12.dp))
         Column {
           Text(
             text = "¿POR QUÉ FUNCIONA?",
-            fontSize = 15.sp,
+            fontSize = 14.5.sp,
             fontWeight = FontWeight.SemiBold,
             color = MoonGold,
           )
-          Spacer(modifier = Modifier.height(2.dp))
+          Spacer(modifier = Modifier.height(1.dp))
           Text(
             text = "Toca aquí para entenderlo",
-            fontSize = 12.sp,
+            fontSize = 11.5.sp,
             color = CreamText,
           )
         }

@@ -1,0 +1,344 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.model.SessionType
+import com.example.ui.theme.CreamText
+import com.example.ui.theme.MoonAmber
+import com.example.ui.theme.MoonGold
+import com.example.ui.theme.NightIndigoBg
+import com.example.ui.theme.SlateCardSurface
+
+@Composable
+fun PortadaScreen(
+  onSelectSession: (SessionType) -> Unit,
+  onOpenInfo: () -> Unit,
+  onOpenQrTest: () -> Unit,
+) {
+  Box(
+    modifier =
+      Modifier
+        .fillMaxSize()
+        .background(NightIndigoBg)
+  ) {
+    // Subtle nocturnal star dots matching original .bg-pattern
+    Canvas(modifier = Modifier.fillMaxSize()) {
+      drawCircle(
+        color = MoonGold.copy(alpha = 0.08f),
+        radius = 6.dp.toPx(),
+        center = Offset(size.width * 0.12f, size.height * 0.18f),
+      )
+      drawCircle(
+        color = MoonGold.copy(alpha = 0.08f),
+        radius = 4.5.dp.toPx(),
+        center = Offset(size.width * 0.85f, size.height * 0.22f),
+      )
+      drawCircle(
+        color = MoonGold.copy(alpha = 0.06f),
+        radius = 3.dp.toPx(),
+        center = Offset(size.width * 0.50f, size.height * 0.08f),
+      )
+    }
+
+    Column(
+      modifier =
+        Modifier
+          .fillMaxSize()
+          .windowInsetsPadding(WindowInsets.safeDrawing)
+          .verticalScroll(rememberScrollState())
+          .padding(horizontal = 20.dp, vertical = 12.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Column(
+        modifier = Modifier.widthIn(max = 420.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        // Glowing moon icon
+        Box(
+          modifier =
+            Modifier
+              .padding(top = 6.dp, bottom = 4.dp)
+              .size(74.dp)
+              .background(
+                brush =
+                  Brush.radialGradient(
+                    colors = listOf(MoonGold.copy(alpha = 0.36f), Color.Transparent)
+                  )
+              ),
+          contentAlignment = Alignment.Center,
+        ) {
+          Text(text = "🌙", fontSize = 44.sp)
+        }
+
+        Text(
+          text = "KICHWA • NOCHE DE LUNA",
+          fontSize = 11.sp,
+          letterSpacing = 1.2.sp,
+          color = MoonAmber,
+          textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+          text = "TUTA KILLA",
+          fontSize = 28.sp,
+          fontWeight = FontWeight.Bold,
+          letterSpacing = 3.sp,
+          color = MoonGold,
+          textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+          text = "Noche de Luna",
+          fontSize = 16.sp,
+          color = MoonAmber,
+          textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Text(
+          text = "✨ Duerme con la luna, despierta con el sol ✨",
+          fontSize = 14.5.sp,
+          fontWeight = FontWeight.SemiBold,
+          color = MoonGold,
+          letterSpacing = 0.4.sp,
+          textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+          text =
+            "Luz + sonido + tu voz, en sincronía para calmar tu mente y llevarte al sueño profundo.",
+          fontSize = 13.sp,
+          lineHeight = 19.sp,
+          color = CreamText,
+          textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Column(
+          modifier = Modifier.fillMaxWidth(),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          PortadaCategoryCard(
+            emoji = SessionType.SUENIO.emoji,
+            title = SessionType.SUENIO.title,
+            subtitle = "${SessionType.SUENIO.subtitle} — ${SessionType.SUENIO.durationMinutes} min",
+            accentColor = SessionType.SUENIO.portAccentColor,
+            testTag = "card_suenio",
+            onClick = { onSelectSession(SessionType.SUENIO) },
+          )
+
+          PortadaCategoryCard(
+            emoji = SessionType.ESTRES.emoji,
+            title = SessionType.ESTRES.title,
+            subtitle = "${SessionType.ESTRES.subtitle} — ${SessionType.ESTRES.durationMinutes} min",
+            accentColor = SessionType.ESTRES.portAccentColor,
+            testTag = "card_estres",
+            onClick = { onSelectSession(SessionType.ESTRES) },
+          )
+
+          PortadaCategoryCard(
+            emoji = SessionType.BIENESTAR.emoji,
+            title = SessionType.BIENESTAR.title,
+            subtitle =
+              "${SessionType.BIENESTAR.subtitle} — ${SessionType.BIENESTAR.durationMinutes} min",
+            accentColor = SessionType.BIENESTAR.portAccentColor,
+            testTag = "card_bienestar",
+            onClick = { onSelectSession(SessionType.BIENESTAR) },
+          )
+
+          PortadaInfoCard(
+            onClick = onOpenInfo,
+          )
+        }
+      }
+
+      Spacer(modifier = Modifier.height(14.dp))
+
+      Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.padding(bottom = 6.dp),
+      ) {
+        Text(
+          text = "🎧 Ponte audífonos · 🌑 Apaga la luz · 🌬️ Respira lento",
+          fontSize = 11.5.sp,
+          lineHeight = 17.sp,
+          color = CreamText.copy(alpha = 0.85f),
+          textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Surface(
+          modifier =
+            Modifier
+              .minimumInteractiveComponentSize()
+              .clip(androidx.compose.foundation.shape.CircleShape)
+              .clickable(onClick = onOpenQrTest)
+              .testTag("btn_portada_qr_test"),
+          shape = androidx.compose.foundation.shape.CircleShape,
+          color = Color.White.copy(alpha = 0.08f),
+          border = BorderStroke(1.dp, MoonGold.copy(alpha = 0.35f)),
+        ) {
+          Text(
+            text = "📲 QR Pruebas en teléfono",
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MoonGold,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun PortadaCategoryCard(
+  emoji: String,
+  title: String,
+  subtitle: String,
+  accentColor: Color,
+  testTag: String,
+  onClick: () -> Unit,
+) {
+  Surface(
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .minimumInteractiveComponentSize()
+        .clip(RoundedCornerShape(14.dp))
+        .clickable(onClick = onClick)
+        .testTag(testTag),
+    shape = RoundedCornerShape(14.dp),
+    color = SlateCardSurface,
+    shadowElevation = 4.dp,
+    border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.1f)),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Box(
+        modifier =
+          Modifier
+            .width(4.dp)
+            .height(64.dp)
+            .background(accentColor)
+      )
+      Row(
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(text = emoji, fontSize = 24.sp)
+        Spacer(modifier = Modifier.width(14.dp))
+        Column {
+          Text(
+            text = title,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+          )
+          Spacer(modifier = Modifier.height(2.dp))
+          Text(
+            text = subtitle,
+            fontSize = 12.sp,
+            color = Color(0xFFE0D8C8),
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun PortadaInfoCard(onClick: () -> Unit) {
+  Surface(
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .minimumInteractiveComponentSize()
+        .clip(RoundedCornerShape(14.dp))
+        .clickable(onClick = onClick)
+        .testTag("card_por_que_funciona"),
+    shape = RoundedCornerShape(14.dp),
+    color = SlateCardSurface,
+    shadowElevation = 4.dp,
+    border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.1f)),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Box(
+        modifier =
+          Modifier
+            .width(4.dp)
+            .height(64.dp)
+            .background(MoonGold)
+      )
+      Row(
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(text = "💡", fontSize = 24.sp)
+        Spacer(modifier = Modifier.width(14.dp))
+        Column {
+          Text(
+            text = "¿POR QUÉ FUNCIONA?",
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MoonGold,
+          )
+          Spacer(modifier = Modifier.height(2.dp))
+          Text(
+            text = "Toca aquí para entenderlo",
+            fontSize = 12.sp,
+            color = CreamText,
+          )
+        }
+      }
+    }
+  }
+}

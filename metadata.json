@@ -1,0 +1,6 @@
+{
+  "name": "Tuta Killa",
+  "description": "Noche de Luna: bienestar, descanso y sueño profundo con luz sincronizada, sonido binaural y grabadora de voz en Jetpack Compose.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

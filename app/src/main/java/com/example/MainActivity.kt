@@ -7,18 +7,24 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.licensing.LicensePlan
 import com.example.model.PlaybackMode
 import com.example.ui.AudioKind
 import com.example.ui.TutaKillaViewModel
 import com.example.ui.screens.ActiveSessionScreen
 import com.example.ui.screens.DayDetailRecordingScreen
 import com.example.ui.screens.InfoScreen
+import com.example.ui.screens.LicenseScreen
 import com.example.ui.screens.PortadaScreen
 import com.example.ui.screens.QrTestScreen
 import com.example.ui.screens.RecordingScreen
@@ -33,6 +39,7 @@ object TutaKillaRoutes {
   const val INFO = "info"
   const val QR_TEST = "qr_test"
   const val ACTIVE_SESSION = "active_session"
+  const val LICENSE = "license"
 }
 
 class MainActivity : ComponentActivity() {
@@ -61,6 +68,14 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
   val studioState by viewModel.studioState.collectAsStateWithLifecycle()
   val therapyState by viewModel.therapyState.collectAsStateWithLifecycle()
   val qrTestUrl by viewModel.qrTestUrl.collectAsStateWithLifecycle()
+  val licenseStatus by viewModel.licenseStatus.collectAsStateWithLifecycle()
+  val activationFeedback by viewModel.activationFeedback.collectAsStateWithLifecycle()
+  val updateResult by viewModel.updateResult.collectAsStateWithLifecycle()
+  var initialLicensePlan by remember { mutableStateOf(LicensePlan.PRO) }
+
+  LaunchedEffect(Unit) {
+    viewModel.refreshLicenseStatus()
+  }
 
   NavHost(
     navController = navController,
@@ -68,15 +83,27 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
   ) {
     composable(TutaKillaRoutes.PORTADA) {
       PortadaScreen(
+        licenseStatus = licenseStatus,
         onSelectSession = { session ->
-          viewModel.selectSession(session)
-          navController.navigate(TutaKillaRoutes.SESSION_SELECT)
+          viewModel.refreshLicenseStatus()
+          if (viewModel.licenseStatus.value.canUseSessions) {
+            viewModel.selectSession(session)
+            navController.navigate(TutaKillaRoutes.SESSION_SELECT)
+          } else {
+            initialLicensePlan = LicensePlan.PRO
+            navController.navigate(TutaKillaRoutes.LICENSE)
+          }
         },
         onOpenInfo = {
           navController.navigate(TutaKillaRoutes.INFO)
         },
         onOpenQrTest = {
           navController.navigate(TutaKillaRoutes.QR_TEST)
+        },
+        onOpenLicense = {
+          viewModel.refreshLicenseStatus()
+          initialLicensePlan = LicensePlan.PRO
+          navController.navigate(TutaKillaRoutes.LICENSE)
         },
       )
     }
@@ -93,6 +120,7 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
           previewState.playingDayIndex != null
       SessionSelectScreen(
         sessionType = activeSession,
+        canUseVoice = licenseStatus.canUseVoice,
         hasTodayVoice = hasTodayVoice,
         hasAvailableMusic = hasAvailableMusic,
         isPlayingVoicePreview = isPlayingVoicePreview,
@@ -111,11 +139,21 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
           viewModel.stopPreviewPlayback()
           navController.navigate(TutaKillaRoutes.QR_TEST)
         },
+        onUpgradeToPro = {
+          viewModel.stopPreviewPlayback()
+          initialLicensePlan = LicensePlan.PRO
+          navController.navigate(TutaKillaRoutes.LICENSE)
+        },
         onToggleVoicePreview = { viewModel.toggleTodayVoicePreview() },
         onToggleMusicPreview = { viewModel.toggleAvailableMusicPreview() },
         onStartSession = { mode ->
-          viewModel.startTherapySession(activeSession, mode, isTestMode = false)
-          navController.navigate(TutaKillaRoutes.ACTIVE_SESSION)
+          viewModel.refreshLicenseStatus()
+          if (!viewModel.licenseStatus.value.canUseSessions) {
+            navController.navigate(TutaKillaRoutes.LICENSE)
+          } else {
+            viewModel.startTherapySession(activeSession, mode, isTestMode = false)
+            navController.navigate(TutaKillaRoutes.ACTIVE_SESSION)
+          }
         },
       )
     }
@@ -180,10 +218,31 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
         qrUrl = qrTestUrl,
         onUrlChange = { viewModel.updateQrTestUrl(it) },
         onStartQuickSessionTest = { sessionType ->
-          viewModel.startTherapySession(sessionType, PlaybackMode.SCREEN_ONLY, isTestMode = true)
-          navController.navigate(TutaKillaRoutes.ACTIVE_SESSION)
+          viewModel.refreshLicenseStatus()
+          if (viewModel.licenseStatus.value.canUseSessions) {
+            viewModel.startTherapySession(sessionType, PlaybackMode.SCREEN_ONLY, isTestMode = true)
+            navController.navigate(TutaKillaRoutes.ACTIVE_SESSION)
+          } else {
+            navController.navigate(TutaKillaRoutes.LICENSE)
+          }
         },
         onBack = { navController.popBackStack() },
+      )
+    }
+
+    composable(TutaKillaRoutes.LICENSE) {
+      LicenseScreen(
+        licenseStatus = licenseStatus,
+        activationFeedback = activationFeedback,
+        updateResult = updateResult,
+        initialSelectedPlan = initialLicensePlan,
+        onActivateCode = { viewModel.activateLicenseCode(it) },
+        onCheckUpdates = { viewModel.checkForUpdates() },
+        onClearFeedback = { viewModel.clearActivationFeedback() },
+        onBack = {
+          viewModel.clearActivationFeedback()
+          navController.popBackStack(TutaKillaRoutes.PORTADA, inclusive = false)
+        },
       )
     }
 

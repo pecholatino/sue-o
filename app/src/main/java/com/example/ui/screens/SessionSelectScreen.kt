@@ -24,12 +24,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -46,6 +54,7 @@ import com.example.model.PlaybackMode
 import com.example.model.SessionType
 import com.example.model.TutaKillaAffirmations
 import com.example.ui.components.TutaKillaCompactHeader
+import com.example.ui.theme.DeepNightCard
 import com.example.ui.theme.HealingGreenDarkEnd
 import com.example.ui.theme.HealingGreenDarkStart
 import com.example.ui.theme.HealingGreenText
@@ -64,6 +73,7 @@ import com.example.ui.theme.RecordCoralSoft
 @Composable
 fun SessionSelectScreen(
   sessionType: SessionType,
+  canUseVoice: Boolean,
   hasTodayVoice: Boolean,
   hasAvailableMusic: Boolean,
   isPlayingVoicePreview: Boolean,
@@ -72,11 +82,13 @@ fun SessionSelectScreen(
   onBackToPortada: () -> Unit,
   onOpenRecording: () -> Unit,
   onOpenQrTest: () -> Unit,
+  onUpgradeToPro: () -> Unit,
   onToggleVoicePreview: () -> Unit,
   onToggleMusicPreview: () -> Unit,
   onStartSession: (PlaybackMode) -> Unit,
 ) {
   val todayAffirmation = TutaKillaAffirmations.forToday(sessionType)
+  var showProUpgradeDialog by remember { mutableStateOf(false) }
 
   Box(
     modifier =
@@ -136,7 +148,9 @@ fun SessionSelectScreen(
               .weight(0.75f)
               .minimumInteractiveComponentSize()
               .clip(CircleShape)
-              .clickable(onClick = onOpenRecording)
+              .clickable {
+                if (canUseVoice) onOpenRecording() else showProUpgradeDialog = true
+              }
               .testTag("btn_open_grabar"),
           shape = CircleShape,
           color = RecordCoral.copy(alpha = 0.14f),
@@ -147,7 +161,7 @@ fun SessionSelectScreen(
             contentAlignment = Alignment.Center,
           ) {
             Text(
-              text = "🎙️ Grabar",
+              text = if (canUseVoice) "🎙️ Grabar" else "🔒 Grabar",
               color = RecordCoralSoft,
               fontSize = 12.sp,
               fontWeight = FontWeight.Bold,
@@ -263,21 +277,24 @@ fun SessionSelectScreen(
           ) {
             SessionActionButton(
               modifier = Modifier.weight(1f).fillMaxHeight(),
-              title = "🔊 con voz",
+              title = if (canUseVoice) "🔊 con voz" else "🔒 con voz (PRO)",
               subtitle =
-                if (hasTodayVoice) "Hoy: ${todayAffirmation.dayName}"
-                else "Falta grabar hoy • Toca",
+                when {
+                  !canUseVoice -> "Exclusivo Plan PRO • Toca"
+                  hasTodayVoice -> "Hoy: ${todayAffirmation.dayName}"
+                  else -> "Falta grabar hoy • Toca"
+                },
               gradient = Brush.linearGradient(listOf(HealingGreenDarkStart, HealingGreenDarkEnd)),
               textColor = HealingGreenText,
-              enabledStyle = hasTodayVoice,
+              enabledStyle = canUseVoice && hasTodayVoice,
               clickableEnabled = true,
               border = null,
               testTag = "btn_iniciar_con_voz",
               onClick = {
-                if (hasTodayVoice) {
-                  onStartSession(PlaybackMode.VOICE)
-                } else {
-                  onOpenRecording()
+                when {
+                  !canUseVoice -> showProUpgradeDialog = true
+                  hasTodayVoice -> onStartSession(PlaybackMode.VOICE)
+                  else -> onOpenRecording()
                 }
               },
             )
@@ -285,11 +302,11 @@ fun SessionSelectScreen(
             SessionActionButton(
               modifier = Modifier.weight(0.56f).fillMaxHeight(),
               title = if (isPlayingVoicePreview) "⏹️ Detener" else "🎧 Escuchar",
-              subtitle = if (hasTodayVoice) "Tu voz" else "Sin voz",
+              subtitle = if (canUseVoice && hasTodayVoice) "Tu voz" else if (!canUseVoice) "Solo PRO" else "Sin voz",
               gradient = Brush.linearGradient(listOf(HealingGreenDarkStart, HealingGreenDarkEnd)),
               textColor = HealingGreenText,
-              enabledStyle = hasTodayVoice,
-              clickableEnabled = hasTodayVoice,
+              enabledStyle = canUseVoice && hasTodayVoice,
+              clickableEnabled = canUseVoice && hasTodayVoice,
               border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
               testTag = "btn_escuchar_voz_hoy",
               onClick = onToggleVoicePreview,
@@ -374,6 +391,43 @@ fun SessionSelectScreen(
         )
       }
     }
+  }
+
+  if (showProUpgradeDialog) {
+    AlertDialog(
+      onDismissRequest = { showProUpgradeDialog = false },
+      containerColor = DeepNightCard,
+      titleContentColor = MoonGoldWarm,
+      textContentColor = Color(0xFFE8EAF6),
+      title = {
+        Text(
+          text = "👑 Función del Plan PRO",
+          fontWeight = FontWeight.Black,
+        )
+      },
+      text = {
+        Text(
+          text =
+            "Tu Plan Básico incluye luz sincronizada, tono binaural y música en las 3 sesiones.\n\nPara grabar y escuchar tus 7 frases con tu propia voz, actualiza al Plan PRO."
+        )
+      },
+      confirmButton = {
+        Button(
+          onClick = {
+            showProUpgradeDialog = false
+            onUpgradeToPro()
+          },
+          colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+        ) {
+          Text("Subir a Plan PRO", color = Color.White, fontWeight = FontWeight.Bold)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showProUpgradeDialog = false }) {
+          Text("Ahora no", color = MoonGoldWarm)
+        }
+      },
+    )
   }
 }
 

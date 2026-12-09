@@ -9,6 +9,11 @@ import com.example.audio.AudioPlayerManager
 import com.example.audio.BinauralEngine
 import com.example.audio.VoiceRecorderManager
 import com.example.data.AudioRepository
+import com.example.licensing.ActivationResult
+import com.example.licensing.LicenseManager
+import com.example.licensing.LicenseStatus
+import com.example.licensing.UpdateCheckResult
+import com.example.licensing.UpdateChecker
 import com.example.model.DailyAffirmation
 import com.example.model.PlaybackMode
 import com.example.model.SessionType
@@ -78,10 +83,20 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
     application.getSharedPreferences("tuta_killa_prefs", android.content.Context.MODE_PRIVATE)
 
   private val repository = AudioRepository(application)
+  private val licenseManager = LicenseManager(application)
   private val recorder = VoiceRecorderManager(application)
   private val previewPlayer = AudioPlayerManager()
   private val sessionExtraPlayer = AudioPlayerManager()
   private val binauralEngine = BinauralEngine()
+
+  private val _licenseStatus = MutableStateFlow(licenseManager.currentStatus())
+  val licenseStatus: StateFlow<LicenseStatus> = _licenseStatus.asStateFlow()
+
+  private val _activationFeedback = MutableStateFlow<Pair<Boolean, String>?>(null)
+  val activationFeedback: StateFlow<Pair<Boolean, String>?> = _activationFeedback.asStateFlow()
+
+  private val _updateResult = MutableStateFlow<UpdateCheckResult>(UpdateCheckResult.Idle)
+  val updateResult: StateFlow<UpdateCheckResult> = _updateResult.asStateFlow()
 
   private val _qrTestUrl = MutableStateFlow(prefs.getString("qr_test_url", "") ?: "")
   val qrTestUrl: StateFlow<String> = _qrTestUrl.asStateFlow()
@@ -147,6 +162,34 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
 
   fun clearBanner() {
     _userBanner.value = null
+  }
+
+  fun refreshLicenseStatus() {
+    _licenseStatus.value = licenseManager.currentStatus()
+  }
+
+  fun activateLicenseCode(rawCode: String) {
+    when (val res = licenseManager.activateCode(rawCode)) {
+      is ActivationResult.Activated -> {
+        _licenseStatus.value = res.status
+        _activationFeedback.value = true to res.message
+      }
+      is ActivationResult.Rejected -> {
+        _activationFeedback.value = false to res.message
+      }
+    }
+  }
+
+  fun clearActivationFeedback() {
+    _activationFeedback.value = null
+  }
+
+  fun checkForUpdates() {
+    if (_updateResult.value is UpdateCheckResult.Checking) return
+    _updateResult.value = UpdateCheckResult.Checking
+    viewModelScope.launch {
+      _updateResult.value = UpdateChecker.checkForUpdates()
+    }
   }
 
   // --- Modern Compose Voice Recording Studio ---
@@ -472,6 +515,17 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
     isTestMode: Boolean = false,
   ) {
     stopPreviewPlayback()
+    val currentLicense = licenseManager.currentStatus()
+    _licenseStatus.value = currentLicense
+    if (!currentLicense.canUseSessions) {
+      _userBanner.value = "Tu prueba de 7 días terminó. Activa un código para continuar."
+      return
+    }
+    if (mode == PlaybackMode.VOICE && !currentLicense.canUseVoice) {
+      _userBanner.value = "Grabar y escuchar tu propia voz es parte del Plan PRO."
+      return
+    }
+
     _activeSession.value = sessionType
     val today = TutaKillaAffirmations.todayDayIndex()
 

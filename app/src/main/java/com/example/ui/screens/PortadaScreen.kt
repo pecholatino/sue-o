@@ -41,18 +41,24 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.licensing.EffectiveTier
+import com.example.licensing.LicenseStatus
 import com.example.model.SessionType
 import com.example.ui.theme.CreamText
 import com.example.ui.theme.MoonAmber
 import com.example.ui.theme.MoonGold
 import com.example.ui.theme.NightIndigoBg
+import com.example.ui.theme.RecordCoral
 import com.example.ui.theme.SlateCardSurface
+import com.example.ui.theme.SuccessEmerald
 
 @Composable
 fun PortadaScreen(
+  licenseStatus: LicenseStatus,
   onSelectSession: (SessionType) -> Unit,
   onOpenInfo: () -> Unit,
   onOpenQrTest: () -> Unit,
+  onOpenLicense: () -> Unit,
 ) {
   Box(
     modifier =
@@ -213,24 +219,55 @@ fun PortadaScreen(
           textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(4.dp))
-        Surface(
-          modifier =
-            Modifier
-              .minimumInteractiveComponentSize()
-              .clip(androidx.compose.foundation.shape.CircleShape)
-              .clickable(onClick = onOpenQrTest)
-              .testTag("btn_portada_qr_test"),
-          shape = androidx.compose.foundation.shape.CircleShape,
-          color = Color.White.copy(alpha = 0.08f),
-          border = BorderStroke(1.dp, MoonGold.copy(alpha = 0.35f)),
+        val licenseAccent =
+          when (licenseStatus.tier) {
+            EffectiveTier.EXPIRED -> RecordCoral
+            EffectiveTier.PAID_PRO, EffectiveTier.PAID_BASIC -> SuccessEmerald
+            EffectiveTier.TRIAL_PRO -> MoonGold
+          }
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically,
         ) {
-          Text(
-            text = "📲 QR Pruebas en teléfono",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = MoonGold,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-          )
+          Surface(
+            modifier =
+              Modifier
+                .minimumInteractiveComponentSize()
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .clickable(onClick = onOpenLicense)
+                .testTag("btn_portada_licencia"),
+            shape = androidx.compose.foundation.shape.CircleShape,
+            color = licenseAccent.copy(alpha = 0.14f),
+            border = BorderStroke(1.dp, licenseAccent.copy(alpha = 0.5f)),
+          ) {
+            Text(
+              text = licenseStatus.shortBadgeText,
+              fontSize = 11.sp,
+              fontWeight = FontWeight.Bold,
+              color = if (licenseStatus.tier == EffectiveTier.EXPIRED) Color(0xFFFFD5DC) else licenseAccent,
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+          }
+
+          Surface(
+            modifier =
+              Modifier
+                .minimumInteractiveComponentSize()
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .clickable(onClick = onOpenQrTest)
+                .testTag("btn_portada_qr_test"),
+            shape = androidx.compose.foundation.shape.CircleShape,
+            color = Color.White.copy(alpha = 0.08f),
+            border = BorderStroke(1.dp, MoonGold.copy(alpha = 0.35f)),
+          ) {
+            Text(
+              text = "📲 QR Pruebas",
+              fontSize = 11.sp,
+              fontWeight = FontWeight.SemiBold,
+              color = MoonGold,
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+          }
         }
 
         Spacer(modifier = Modifier.height(6.dp))

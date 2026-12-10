@@ -10,6 +10,7 @@ enum class LicensePlan(val code: Int, val displayName: String) {
 }
 
 enum class LicenseDuration(val code: Int, val days: Int?, val label: String) {
+  DAYS_3(7, 3, "3 días (Regalo encuesta)"),
   DAYS_7(1, 7, "7 días"),
   DAYS_15(2, 15, "15 días"),
   DAYS_30(3, 30, "1 mes (30 días)"),

@@ -28,10 +28,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,6 +44,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -98,6 +102,10 @@ fun LicenseScreen(
   var selectedDuration by remember { mutableStateOf(LicenseDuration.DAYS_90) }
   var codeInput by remember { mutableStateOf("") }
   var copiedDeviceId by remember { mutableStateOf(false) }
+  var showSurveyDialog by remember { mutableStateOf(false) }
+  var surveyStars by remember { mutableStateOf(5) }
+  var surveySession by remember { mutableStateOf("🌙 Sueño") }
+  var surveyComment by remember { mutableStateOf("") }
 
   val durationOptions = remember {
     listOf(
@@ -268,6 +276,31 @@ fun LicenseScreen(
                   fontWeight = FontWeight.Bold,
                 )
               }
+            }
+          }
+
+          if (licenseStatus.tier == EffectiveTier.TRIAL_PRO || licenseStatus.tier == EffectiveTier.EXPIRED) {
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedButton(
+              onClick = { showSurveyDialog = true },
+              modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize().testTag("btn_encuesta_3_dias"),
+              shape = RoundedCornerShape(12.dp),
+              border = BorderStroke(1.dp, MoonGold.copy(alpha = 0.65f)),
+            ) {
+              Icon(
+                imageVector = Icons.Rounded.CardGiftcard,
+                contentDescription = null,
+                tint = MoonGold,
+                modifier = Modifier.size(18.dp),
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+              Text(
+                text = "🎁 Califica en 10 seg y gana +3 días gratis",
+                color = MoonGold,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+              )
             }
           }
         }
@@ -603,6 +636,138 @@ fun LicenseScreen(
         }
       }
     }
+  }
+
+  if (showSurveyDialog) {
+    val sessions = remember { listOf("🌙 Sueño", "💙 Antiestrés", "🌿 Bienestar") }
+    AlertDialog(
+      onDismissRequest = { showSurveyDialog = false },
+      containerColor = DeepNightCard,
+      titleContentColor = MoonGold,
+      textContentColor = Color(0xFFE8EAF6),
+      title = {
+        Text(
+          text = "🎁 Gana +3 días gratis",
+          fontWeight = FontWeight.Black,
+        )
+      },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          Text(
+            text = "1. ¿Qué calificación le das a TUTA KILLA?",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+          )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            (1..5).forEach { star ->
+              val active = star <= surveyStars
+              Surface(
+                modifier =
+                  Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .clickable { surveyStars = star },
+                shape = CircleShape,
+                color = if (active) MoonGold.copy(alpha = 0.22f) else NightIndigoBg,
+                border = BorderStroke(1.dp, if (active) MoonGold else Color.White.copy(alpha = 0.2f)),
+              ) {
+                Box(contentAlignment = Alignment.Center) {
+                  Icon(
+                    imageVector = Icons.Rounded.Star,
+                    contentDescription = "$star estrellas",
+                    tint = if (active) MoonGold else Color.White.copy(alpha = 0.35f),
+                    modifier = Modifier.size(24.dp),
+                  )
+                }
+              }
+            }
+          }
+
+          Text(
+            text = "2. ¿Qué sesión usaste más?",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+          )
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            sessions.forEach { label ->
+              val chosen = surveySession == label
+              Surface(
+                modifier = Modifier.clip(CircleShape).clickable { surveySession = label },
+                shape = CircleShape,
+                color = if (chosen) MoonGold else NightIndigoBg,
+                border = BorderStroke(1.dp, if (chosen) MoonGold else Color.White.copy(alpha = 0.25f)),
+              ) {
+                Text(
+                  text = label,
+                  color = if (chosen) DeepNightCard else Color.White,
+                  fontSize = 12.sp,
+                  fontWeight = FontWeight.Bold,
+                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+              }
+            }
+          }
+
+          Text(
+            text = "3. ¿Cómo te sentiste? (opcional)",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+          )
+          OutlinedTextField(
+            value = surveyComment,
+            onValueChange = { surveyComment = it },
+            placeholder = { Text("Ej. Dormí más rápido", color = MutedLavender) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            colors =
+              OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedBorderColor = MoonGold,
+                unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
+              ),
+          )
+        }
+      },
+      confirmButton = {
+        Button(
+          onClick = {
+            showSurveyDialog = false
+            val commentText =
+              if (surveyComment.isBlank()) "Sin comentario adicional" else surveyComment.trim()
+            val msg =
+              "🎁 ENCUESTA TUTA KILLA (+3 días gratis)\n" +
+                "• Calificación: $surveyStars/5 ⭐\n" +
+                "• Sesión más usada: $surveySession\n" +
+                "• Experiencia: $commentText\n" +
+                "• Código de teléfono: ${licenseStatus.deviceCode}\n" +
+                "Por favor envíame mi código de regalo de 3 días."
+            val waUri =
+              Uri.parse(
+                "https://wa.me/${LicenseManager.WHATSAPP_NUMBER_INTL}?text=${Uri.encode(msg)}"
+              )
+            context.startActivity(Intent(Intent.ACTION_VIEW, waUri))
+          },
+          colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+        ) {
+          Text("Enviar por WhatsApp", color = Color.White, fontWeight = FontWeight.Bold)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showSurveyDialog = false }) {
+          Text("Cancelar", color = MoonGoldWarm)
+        }
+      },
+    )
   }
 }
 

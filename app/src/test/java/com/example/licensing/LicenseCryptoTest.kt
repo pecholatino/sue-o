@@ -62,5 +62,12 @@ class LicenseCryptoTest {
     assertEquals(LicensePlan.BASIC, p2.plan)
     assertEquals(LicenseDuration.DAYS_30, p2.duration)
     assertTrue(p2.anyDevice)
+
+    val survey3d = LicenseCrypto.verifyActivationCode("CJDT-B2JT-N3DS-KPB5", "7K4M-9P2X")
+    assertTrue(survey3d is LicenseCrypto.VerifyOutcome.Valid)
+    val p3 = (survey3d as LicenseCrypto.VerifyOutcome.Valid).payload
+    assertEquals(LicensePlan.PRO, p3.plan)
+    assertEquals(LicenseDuration.DAYS_3, p3.duration)
+    assertEquals(3, p3.duration.days)
   }
 }

@@ -81,7 +81,7 @@ class BinauralEngine {
           val beat = targetBeatHz
           val phaseIncLeft = twoPi * baseFreqHz / sampleRate
           val phaseIncRight = twoPi * (baseFreqHz + beat) / sampleRate
-          val maxAmplitude = 0.35 * Short.MAX_VALUE
+          val maxAmplitude = 0.58 * Short.MAX_VALUE
 
           for (i in 0 until framesPerChunk) {
             if (currentGain < 1.0) {

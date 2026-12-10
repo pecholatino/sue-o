@@ -186,6 +186,8 @@ class LicenseManager(private val context: Context) {
         }
 
         val effectiveNow = maxOf(nowMs, prefs.getLong(KEY_MAX_SEEN_TIME, nowMs))
+        val trialStart = prefs.getLong(KEY_TRIAL_START, effectiveNow)
+        val trialEnd = trialStart + (TRIAL_DAYS * DAY_MS)
         val newLifetime: Boolean
         val newExpiresMs: Long
 
@@ -197,10 +199,13 @@ class LicenseManager(private val context: Context) {
           val currentPaidPlan = prefs.getInt(KEY_PAID_PLAN, 0)
           val currentPaidExpires = prefs.getLong(KEY_PAID_EXPIRES, 0L)
           val baseMs =
-            if (currentPaidPlan == payload.plan.code && currentPaidExpires > effectiveNow) {
-              currentPaidExpires
-            } else {
-              effectiveNow
+            when {
+              currentPaidPlan == payload.plan.code && currentPaidExpires > effectiveNow ->
+                currentPaidExpires
+              currentPaidPlan == 0 && trialEnd > effectiveNow ->
+                trialEnd
+              else ->
+                effectiveNow
             }
           newLifetime = statusBefore.isLifetime && currentPaidPlan == payload.plan.code
           newExpiresMs = baseMs + addMs

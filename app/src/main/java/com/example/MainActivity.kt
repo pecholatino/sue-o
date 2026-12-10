@@ -6,12 +6,31 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -29,7 +48,10 @@ import com.example.ui.screens.PortadaScreen
 import com.example.ui.screens.QrTestScreen
 import com.example.ui.screens.RecordingScreen
 import com.example.ui.screens.SessionSelectScreen
+import com.example.ui.theme.DeepNightCard
+import com.example.ui.theme.MoonGoldWarm
 import com.example.ui.theme.TutaKillaTheme
+import kotlinx.coroutines.delay
 
 object TutaKillaRoutes {
   const val PORTADA = "portada"
@@ -71,16 +93,25 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
   val licenseStatus by viewModel.licenseStatus.collectAsStateWithLifecycle()
   val activationFeedback by viewModel.activationFeedback.collectAsStateWithLifecycle()
   val updateResult by viewModel.updateResult.collectAsStateWithLifecycle()
+  val userBanner by viewModel.userBanner.collectAsStateWithLifecycle()
   var initialLicensePlan by remember { mutableStateOf(LicensePlan.PRO) }
 
   LaunchedEffect(Unit) {
     viewModel.refreshLicenseStatus()
   }
 
-  NavHost(
-    navController = navController,
-    startDestination = TutaKillaRoutes.PORTADA,
-  ) {
+  LaunchedEffect(userBanner) {
+    if (userBanner != null) {
+      delay(3000L)
+      viewModel.clearBanner()
+    }
+  }
+
+  Box(modifier = Modifier.fillMaxSize()) {
+    NavHost(
+      navController = navController,
+      startDestination = TutaKillaRoutes.PORTADA,
+    ) {
     composable(TutaKillaRoutes.PORTADA) {
       PortadaScreen(
         licenseStatus = licenseStatus,
@@ -256,6 +287,36 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
           navController.popBackStack()
         },
       )
+    }
+  }
+
+    AnimatedVisibility(
+      visible = userBanner != null,
+      enter = fadeIn(),
+      exit = fadeOut(),
+      modifier =
+        Modifier
+          .align(Alignment.BottomCenter)
+          .windowInsetsPadding(WindowInsets.safeDrawing)
+          .padding(horizontal = 20.dp, vertical = 18.dp),
+    ) {
+      userBanner?.let { msg ->
+        Surface(
+          shape = RoundedCornerShape(14.dp),
+          color = DeepNightCard.copy(alpha = 0.96f),
+          border = androidx.compose.foundation.BorderStroke(1.dp, MoonGoldWarm.copy(alpha = 0.65f)),
+          shadowElevation = 6.dp,
+        ) {
+          Text(
+            text = msg,
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+          )
+        }
+      }
     }
   }
 }

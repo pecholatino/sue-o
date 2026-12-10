@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,11 +16,15 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -75,30 +80,71 @@ fun ActiveSessionScreen(
       PlaybackMode.SCREEN_ONLY -> "✨ solo pantalla - Solo luz + sonido"
     }
 
-  Box(
+  BoxWithConstraints(
     modifier =
       Modifier
         .fillMaxSize()
         .background(state.backgroundColor)
-        .windowInsetsPadding(WindowInsets.safeDrawing)
-        .padding(20.dp),
-    contentAlignment = Alignment.Center,
+        .windowInsetsPadding(WindowInsets.safeDrawing),
+    contentAlignment = Alignment.TopCenter,
   ) {
     Column(
-      modifier = Modifier.widthIn(max = 380.dp),
+      modifier =
+        Modifier
+          .widthIn(max = 420.dp)
+          .fillMaxWidth()
+          .heightIn(min = maxHeight)
+          .verticalScroll(rememberScrollState())
+          .padding(horizontal = 20.dp, vertical = 14.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.SpaceBetween,
     ) {
-      Text(text = state.sessionType.emoji, fontSize = 52.sp)
+      // Top indicator showing which treatment is currently running
+      Surface(
+        modifier = Modifier.fillMaxWidth().testTag("session_active_header"),
+        shape = RoundedCornerShape(16.dp),
+        color = textColor.copy(alpha = 0.10f),
+        border = BorderStroke(1.dp, textColor.copy(alpha = 0.22f)),
+      ) {
+        Column(
+          modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          Text(
+            text = state.sessionType.title,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 1.8.sp,
+            color = textColor,
+            textAlign = TextAlign.Center,
+          )
+          Text(
+            text = state.sessionType.subtitle,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = textColor.copy(alpha = 0.85f),
+            textAlign = TextAlign.Center,
+          )
+        }
+      }
 
-      Spacer(modifier = Modifier.height(8.dp))
+      Spacer(modifier = Modifier.height(12.dp))
 
-      Text(
-        text = state.phaseName,
-        fontSize = 16.sp,
-        letterSpacing = 3.sp,
-        color = textColor.copy(alpha = 0.9f),
-        textAlign = TextAlign.Center,
-      )
+      Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        Text(text = state.sessionType.emoji, fontSize = 52.sp)
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+          text = state.phaseName,
+          fontSize = 16.sp,
+          letterSpacing = 3.sp,
+          color = textColor.copy(alpha = 0.9f),
+          textAlign = TextAlign.Center,
+        )
 
       Text(
         text = formattedTime,
@@ -255,6 +301,9 @@ fun ActiveSessionScreen(
           }
         }
       }
+      }
+
+      Spacer(modifier = Modifier.height(4.dp))
     }
   }
 }

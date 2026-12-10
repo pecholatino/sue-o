@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
-  "notes": "Guía de modo de uso paso a paso destacada al inicio, QR listo para grupos y sonido binaural mejorado.",
+  "versionCode": 6,
+  "versionName": "1.5",
+  "notes": "Guía de grabación paso a paso y título superior del tratamiento activo en sesión.",
   "apkUrl": "https://github.com/pecholatino/sue-o/releases/latest/download/TutaKilla.apk"
 }

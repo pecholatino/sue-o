@@ -108,6 +108,15 @@ fun InfoScreen(onBackToPortada: () -> Unit) {
         )
       }
 
+      InfoCard(title = "🎙️ Cómo grabar tu propia voz (y música)") {
+        InfoParagraph(
+          "1. En la portada entra al tratamiento que desees (Sueño Profundo, Antiestrés o Bienestar) y toca el botón 🎙️ Grabar arriba a la derecha.\n2. Elige el día de la semana que quieres grabar (el día de hoy aparece resaltado).\n3. Verás la frase sugerida en pantalla: presiona grabar, léela despacio con voz calma y detén al terminar (o sube un audio que ya tengas).\n4. En esa misma pantalla también puedes cargar tu música suave favorita.\n5. Al iniciar tu sesión, elige 🔊 con voz (tu grabación sonará cada 45 segundos sobre el tono binaural), 🎵 con música o ✨ solo pantalla."
+        )
+        InfoMini(
+          "Tu voz grabada está disponible en los 7 días de prueba y en el Plan PRO. En el Plan Básico puedes usar música suave o solo pantalla."
+        )
+      }
+
       InfoCard(title = "🧠 Tu cerebro funciona por ondas") {
         InfoParagraph(
           "Tu cerebro no está siempre igual. Cambia de ritmo según lo que haces: cuando estás alerta, cuando te relajas, cuando meditas y cuando duermes profundo."

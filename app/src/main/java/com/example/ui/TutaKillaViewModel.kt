@@ -98,7 +98,11 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
   private val _updateResult = MutableStateFlow<UpdateCheckResult>(UpdateCheckResult.Idle)
   val updateResult: StateFlow<UpdateCheckResult> = _updateResult.asStateFlow()
 
-  private val _qrTestUrl = MutableStateFlow(prefs.getString("qr_test_url", "") ?: "")
+  private val _qrTestUrl =
+    MutableStateFlow(
+      prefs.getString("qr_test_url", null)?.takeIf { it.isNotBlank() }
+        ?: UpdateChecker.FALLBACK_APK_URL
+    )
   val qrTestUrl: StateFlow<String> = _qrTestUrl.asStateFlow()
 
   private val _activeSession = MutableStateFlow(SessionType.SUENIO)

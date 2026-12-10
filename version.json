@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
-  "notes": "Incluye encuesta de calificación con +3 días gratis y sonido binaural más claro sin distorsión.",
+  "versionCode": 4,
+  "versionName": "1.3",
+  "notes": "Incluye código QR listo para compartir en grupos, encuesta de +3 días gratis y sonido binaural mejorado.",
   "apkUrl": "https://github.com/pecholatino/sue-o/releases/latest/download/TutaKilla.apk"
 }

@@ -261,7 +261,7 @@ fun PortadaScreen(
             border = BorderStroke(1.dp, MoonGold.copy(alpha = 0.35f)),
           ) {
             Text(
-              text = "📲 QR Pruebas",
+              text = "📲 Compartir QR",
               fontSize = 11.sp,
               fontWeight = FontWeight.SemiBold,
               color = MoonGold,

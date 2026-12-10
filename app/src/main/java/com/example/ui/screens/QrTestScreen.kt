@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.licensing.UpdateChecker
 import com.example.model.SessionType
 import com.example.ui.components.TutaKillaCompactHeader
 import com.example.ui.theme.DeepNightCard
@@ -247,7 +248,7 @@ fun QrTestScreen(
         }
       }
 
-      // Card 1: QR Generator for direct phone testing
+      // Card 1: Instant QR Code for Group Sharing & Testing
       item {
         Surface(
           modifier = Modifier.fillMaxWidth(),
@@ -255,34 +256,94 @@ fun QrTestScreen(
           color = Color.White,
         ) {
           Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
           ) {
             Text(
-              text = "📲 QR PARA PROBAR EN TU TELÉFONO",
-              fontSize = 17.sp,
+              text = "📲 COMPARTE TUTA KILLA POR QR",
+              fontSize = 16.5.sp,
               fontWeight = FontWeight.Black,
               color = Color(0xFF111111),
               textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
               text =
-                "1. Exporta el APK o súbelo a Drive / GitHub.\n2. Pega el enlace aquí abajo.\n3. Escanea este QR con la cámara de tu teléfono para abrirlo directo.",
-              fontSize = 13.sp,
-              lineHeight = 19.sp,
+                "Escanea este código con la cámara de otro celular Android para bajar la app directo (7 días gratis). Ideal para grupos, colegios o consultorios.",
+              fontSize = 12.5.sp,
+              lineHeight = 18.sp,
               color = Color(0xFF444444),
-              textAlign = TextAlign.Start,
+              textAlign = TextAlign.Center,
               modifier = Modifier.fillMaxWidth(),
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // High-contrast QR container front and center
+            val bmp = qrBitmap
+            if (bmp != null) {
+              Surface(
+                modifier =
+                  Modifier
+                    .size(216.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable { showFullscreenQr = true },
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                border = BorderStroke(2.dp, Color(0xFF111111)),
+                shadowElevation = 4.dp,
+              ) {
+                Image(
+                  bitmap = bmp,
+                  contentDescription = "Código QR para descargar TUTA KILLA",
+                  filterQuality = FilterQuality.None,
+                  modifier = Modifier.fillMaxSize().padding(12.dp).testTag("img_qr_code"),
+                )
+              }
+              Spacer(modifier = Modifier.height(6.dp))
+              Text(
+                text = "🔍 Toca el QR para ampliarlo a pantalla completa",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = HealingGreenDarkStart,
+                textAlign = TextAlign.Center,
+              )
+            } else {
+              Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFFF3F4F6),
+                border = BorderStroke(1.5.dp, Color(0xFFD1D5DB)),
+              ) {
+                Column(
+                  modifier = Modifier.padding(16.dp),
+                  horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                  Icon(
+                    imageVector = Icons.Rounded.QrCode2,
+                    contentDescription = "Esperando enlace para generar QR",
+                    tint = Color(0xFF111111),
+                    modifier = Modifier.size(48.dp),
+                  )
+                  Spacer(modifier = Modifier.height(6.dp))
+                  Text(
+                    text = "Pega un enlace abajo o restaura el enlace oficial",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF111111),
+                    textAlign = TextAlign.Center,
+                  )
+                }
+              }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             OutlinedTextField(
               value = qrUrl,
               onValueChange = onUrlChange,
               modifier = Modifier.fillMaxWidth().testTag("input_qr_url"),
-              label = { Text("Enlace del APK o prueba") },
+              label = { Text("Enlace de descarga o prueba") },
               placeholder = { Text("https://...") },
               singleLine = true,
               trailingIcon = {
@@ -310,7 +371,7 @@ fun QrTestScreen(
                 ),
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Row(
               modifier = Modifier.fillMaxWidth(),
@@ -323,7 +384,7 @@ fun QrTestScreen(
                     onUrlChange(clipText)
                   }
                 },
-                modifier = Modifier.weight(1f).height(48.dp).testTag("btn_qr_pegar"),
+                modifier = Modifier.weight(1f).height(46.dp).testTag("btn_qr_pegar"),
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, HealingGreenDarkStart),
               ) {
@@ -331,11 +392,11 @@ fun QrTestScreen(
                   imageVector = Icons.Rounded.ContentPaste,
                   contentDescription = null,
                   tint = HealingGreenDarkStart,
-                  modifier = Modifier.size(18.dp),
+                  modifier = Modifier.size(17.dp),
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(5.dp))
                 Text(
-                  text = "Pegar enlace",
+                  text = "Pegar",
                   color = HealingGreenDarkStart,
                   fontSize = 13.sp,
                   fontWeight = FontWeight.Bold,
@@ -345,16 +406,18 @@ fun QrTestScreen(
               if (trimmedUrl.isNotEmpty()) {
                 Button(
                   onClick = {
+                    val shareText =
+                      "🌙 Te recomiendo TUTA KILLA (Luz + sonido binaural para dormir y bajar el estrés). Pruébala 7 días gratis aquí:\n$trimmedUrl"
                     val shareIntent =
                       Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, trimmedUrl)
+                        putExtra(Intent.EXTRA_TEXT, shareText)
                       }
                     context.startActivity(
-                      Intent.createChooser(shareIntent, "Enviar enlace a tu teléfono")
+                      Intent.createChooser(shareIntent, "Compartir TUTA KILLA")
                     )
                   },
-                  modifier = Modifier.weight(1f).height(48.dp).testTag("btn_qr_compartir"),
+                  modifier = Modifier.weight(1.2f).height(46.dp).testTag("btn_qr_compartir"),
                   shape = RoundedCornerShape(12.dp),
                   colors = ButtonDefaults.buttonColors(containerColor = DeepNightCard),
                 ) {
@@ -362,11 +425,11 @@ fun QrTestScreen(
                     imageVector = Icons.Rounded.Share,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(17.dp),
                   )
-                  Spacer(modifier = Modifier.width(6.dp))
+                  Spacer(modifier = Modifier.width(5.dp))
                   Text(
-                    text = "Enviar",
+                    text = "Enviar enlace",
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -375,72 +438,20 @@ fun QrTestScreen(
               }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // High-contrast QR container
-            val bmp = qrBitmap
-            if (bmp != null) {
-              Surface(
-                modifier =
-                  Modifier
-                    .size(220.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable { showFullscreenQr = true },
-                shape = RoundedCornerShape(16.dp),
-                color = Color.White,
-                border = BorderStroke(2.dp, Color(0xFF111111)),
-                shadowElevation = 4.dp,
-              ) {
-                Image(
-                  bitmap = bmp,
-                  contentDescription = "Código QR para abrir en el teléfono",
-                  filterQuality = FilterQuality.None,
-                  modifier = Modifier.fillMaxSize().padding(14.dp).testTag("img_qr_code"),
-                )
-              }
+            if (trimmedUrl != UpdateChecker.FALLBACK_APK_URL) {
               Spacer(modifier = Modifier.height(8.dp))
-              Text(
-                text = "🔍 Toca el QR para ampliarlo a pantalla completa",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = HealingGreenDarkStart,
-                textAlign = TextAlign.Center,
-              )
-            } else {
-              Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = Color(0xFFF3F4F6),
-                border = BorderStroke(1.5.dp, Color(0xFFD1D5DB)),
+              OutlinedButton(
+                onClick = { onUrlChange(UpdateChecker.FALLBACK_APK_URL) },
+                modifier = Modifier.fillMaxWidth().height(42.dp).testTag("btn_qr_enlace_oficial"),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, Color(0xFF9CA3AF)),
               ) {
-                Column(
-                  modifier = Modifier.padding(18.dp),
-                  horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                  Icon(
-                    imageVector = Icons.Rounded.QrCode2,
-                    contentDescription = "Esperando enlace para generar QR",
-                    tint = Color(0xFF111111),
-                    modifier = Modifier.size(54.dp),
-                  )
-                  Spacer(modifier = Modifier.height(8.dp))
-                  Text(
-                    text = "Aún no hay enlace pegado",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF111111),
-                    textAlign = TextAlign.Center,
-                  )
-                  Spacer(modifier = Modifier.height(4.dp))
-                  Text(
-                    text =
-                      "Cuando pegues tu enlace arriba, aquí aparecerá el código QR en negro fuerte listo para escanear.",
-                    fontSize = 12.5.sp,
-                    lineHeight = 18.sp,
-                    color = Color(0xFF374151),
-                    textAlign = TextAlign.Center,
-                  )
-                }
+                Text(
+                  text = "🔗 Restaurar enlace oficial TUTA KILLA",
+                  color = Color(0xFF111111),
+                  fontSize = 12.sp,
+                  fontWeight = FontWeight.Bold,
+                )
               }
             }
           }

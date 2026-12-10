@@ -387,14 +387,14 @@ private fun PortadaInfoCard(onClick: () -> Unit) {
         Spacer(modifier = Modifier.width(12.dp))
         Column {
           Text(
-            text = "¿POR QUÉ FUNCIONA?",
-            fontSize = 14.5.sp,
+            text = "GUÍA DE USO • ¿POR QUÉ FUNCIONA?",
+            fontSize = 13.5.sp,
             fontWeight = FontWeight.SemiBold,
             color = MoonGold,
           )
           Spacer(modifier = Modifier.height(1.dp))
           Text(
-            text = "Toca aquí para entenderlo",
+            text = "Cómo utilizarlo paso a paso • Toca aquí",
             fontSize = 11.5.sp,
             color = CreamText,
           )

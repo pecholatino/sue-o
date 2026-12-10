@@ -99,6 +99,15 @@ fun InfoScreen(onBackToPortada: () -> Unit) {
         }
       }
 
+      InfoCard(title = "✅ Cómo utilizarlo (Paso a paso)") {
+        InfoParagraph(
+          "1. En la portada elige tu sesión: Sueño Profundo, Antiestrés o Bienestar (opcional: graba tus frases en Grabar mi voz o añade tu música).\n2. Ponte audífonos (indispensables para el efecto binaural).\n3. Apaga la luz del cuarto y coloca el teléfono boca arriba cerca de ti, con la pantalla hacia ti.\n4. Cierra los ojos o déjalos entreabiertos y respira lento.\n5. No mires el celular; déjalo trabajar solo hasta terminar."
+        )
+        InfoMini(
+          "Úsalo 1 vez al día, de preferencia en la noche. Desde los primeros días ya se siente la calma y con 7 días seguidos se nota mucho más."
+        )
+      }
+
       InfoCard(title = "🧠 Tu cerebro funciona por ondas") {
         InfoParagraph(
           "Tu cerebro no está siempre igual. Cambia de ritmo según lo que haces: cuando estás alerta, cuando te relajas, cuando meditas y cuando duermes profundo."
@@ -223,14 +232,6 @@ fun InfoScreen(onBackToPortada: () -> Unit) {
         )
       }
 
-      InfoCard(title = "✅ Cómo usarlo para que funcione") {
-        InfoParagraph(
-          "1. Ponte audífonos.\n2. Apaga la luz del cuarto.\n3. Pon el teléfono boca arriba cerca de ti, con la pantalla hacia ti.\n4. Ojos cerrados o entreabiertos, respira lento.\n5. No mires el celular, déjalo hacer su trabajo."
-        )
-        InfoMini(
-          "Úsalo 1 vez al día, de preferencia en la noche. Los primeros días ya se siente. Con 7 días seguidos se nota mucho más."
-        )
-      }
 
       InfoCard(title = "💬 Lo que dicen quienes ya lo usan") {
         TestimonialBox(

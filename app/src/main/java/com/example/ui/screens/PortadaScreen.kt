@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
@@ -38,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -45,18 +47,27 @@ import com.example.licensing.EffectiveTier
 import com.example.licensing.LicenseStatus
 import com.example.model.SessionType
 import com.example.ui.theme.CreamText
+import com.example.ui.theme.DeepNightCard
+import com.example.ui.theme.LicenseCardEmeraldBorder
+import com.example.ui.theme.LicenseCardEmeraldText
+import com.example.ui.theme.LicenseCardTealBg
 import com.example.ui.theme.MoonAmber
 import com.example.ui.theme.MoonGold
 import com.example.ui.theme.NightIndigoBg
+import com.example.ui.theme.PortadaPillBlueBg
+import com.example.ui.theme.PortadaPillBlueBorder
+import com.example.ui.theme.PortadaPillBlueText
+import com.example.ui.theme.PortadaPillWarmBg
 import com.example.ui.theme.RecordCoral
 import com.example.ui.theme.SlateCardSurface
-import com.example.ui.theme.SuccessEmerald
 
 @Composable
 fun PortadaScreen(
   licenseStatus: LicenseStatus,
   onSelectSession: (SessionType) -> Unit,
   onOpenInfo: () -> Unit,
+  onOpenInicioFin: () -> Unit,
+  onOpenTests: () -> Unit,
   onOpenQrTest: () -> Unit,
   onOpenLicense: () -> Unit,
 ) {
@@ -209,65 +220,123 @@ fun PortadaScreen(
 
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(bottom = 2.dp),
+        modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(bottom = 2.dp),
       ) {
         Text(
-          text = "🎧 Ponte audífonos · 🌑 Apaga la luz · 🌬️ Respira lento",
-          fontSize = 11.sp,
+          text = "🎧 Audífonos para binaural · 🌑 Luz baja · 🌬️ Respira lento",
+          fontSize = 11.5.sp,
           lineHeight = 15.sp,
-          color = CreamText.copy(alpha = 0.85f),
+          color = CreamText.copy(alpha = 0.88f),
           textAlign = TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(4.dp))
-        val licenseAccent =
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        val (licenseBg, licenseBorder, licenseTitleColor) =
           when (licenseStatus.tier) {
-            EffectiveTier.EXPIRED -> RecordCoral
-            EffectiveTier.PAID_PRO, EffectiveTier.PAID_BASIC -> SuccessEmerald
-            EffectiveTier.TRIAL_PRO -> MoonGold
-          }
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Surface(
-            modifier =
-              Modifier
-                .minimumInteractiveComponentSize()
-                .clip(androidx.compose.foundation.shape.CircleShape)
-                .clickable(onClick = onOpenLicense)
-                .testTag("btn_portada_licencia"),
-            shape = androidx.compose.foundation.shape.CircleShape,
-            color = licenseAccent.copy(alpha = 0.14f),
-            border = BorderStroke(1.dp, licenseAccent.copy(alpha = 0.5f)),
-          ) {
-            Text(
-              text = licenseStatus.shortBadgeText,
-              fontSize = 11.sp,
-              fontWeight = FontWeight.Bold,
-              color = if (licenseStatus.tier == EffectiveTier.EXPIRED) Color(0xFFFFD5DC) else licenseAccent,
-              modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            )
+            EffectiveTier.PAID_PRO, EffectiveTier.PAID_BASIC ->
+              Triple(LicenseCardTealBg, LicenseCardEmeraldBorder, LicenseCardEmeraldText)
+            EffectiveTier.TRIAL_PRO ->
+              Triple(DeepNightCard, MoonGold.copy(alpha = 0.8f), MoonGold)
+            EffectiveTier.EXPIRED ->
+              Triple(DeepNightCard, RecordCoral.copy(alpha = 0.85f), RecordCoral)
           }
 
-          Surface(
-            modifier =
-              Modifier
-                .minimumInteractiveComponentSize()
-                .clip(androidx.compose.foundation.shape.CircleShape)
-                .clickable(onClick = onOpenQrTest)
-                .testTag("btn_portada_qr_test"),
-            shape = androidx.compose.foundation.shape.CircleShape,
-            color = Color.White.copy(alpha = 0.08f),
-            border = BorderStroke(1.dp, MoonGold.copy(alpha = 0.35f)),
+        val licenseHeadline =
+          when (licenseStatus.tier) {
+            EffectiveTier.PAID_PRO ->
+              if (licenseStatus.isLifetime) "👑 Plan PRO · Permanente"
+              else "👑 Plan PRO · Quedan ${licenseStatus.daysRemaining} día${if (licenseStatus.daysRemaining == 1) "" else "s"}"
+            EffectiveTier.PAID_BASIC ->
+              if (licenseStatus.isLifetime) "✅ Plan Básico · Permanente"
+              else "✅ Plan Básico · Quedan ${licenseStatus.daysRemaining} día${if (licenseStatus.daysRemaining == 1) "" else "s"}"
+            EffectiveTier.TRIAL_PRO ->
+              if (licenseStatus.daysRemaining <= 1) "⏳ Prueba gratis · Último día"
+              else "⏳ Prueba gratis · Quedan ${licenseStatus.daysRemaining} días"
+            EffectiveTier.EXPIRED -> "🔒 Prueba vencida · Activar plan"
+          }
+
+        val licenseSummary =
+          when (licenseStatus.tier) {
+            EffectiveTier.PAID_PRO -> "Acceso completo a terapias, voz y música"
+            EffectiveTier.PAID_BASIC -> "Terapias con luz, binaural y música"
+            EffectiveTier.TRIAL_PRO -> "Todas las terapias y tu voz desbloqueadas"
+            EffectiveTier.EXPIRED -> "Activa un plan para continuar tus sesiones"
+          }
+
+        Surface(
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .minimumInteractiveComponentSize()
+              .clip(RoundedCornerShape(18.dp))
+              .clickable(onClick = onOpenLicense)
+              .testTag("btn_portada_licencia"),
+          shape = RoundedCornerShape(18.dp),
+          color = licenseBg,
+          border = BorderStroke(1.5.dp, licenseBorder),
+          shadowElevation = 4.dp,
+        ) {
+          Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp),
           ) {
             Text(
-              text = "📲 Compartir QR",
-              fontSize = 11.sp,
+              text = licenseHeadline,
+              fontSize = 15.5.sp,
+              fontWeight = FontWeight.Black,
+              color = licenseTitleColor,
+              textAlign = TextAlign.Center,
+            )
+            Text(
+              text = licenseSummary,
+              fontSize = 12.5.sp,
+              fontWeight = FontWeight.Bold,
+              color = Color.White,
+              textAlign = TextAlign.Center,
+            )
+            Text(
+              text = "✨ Adquirir planes y activar código",
+              fontSize = 12.sp,
               fontWeight = FontWeight.SemiBold,
-              color = MoonGold,
-              modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+              color = CreamText,
+              textAlign = TextAlign.Center,
             )
           }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          PortadaBottomPill(
+            text = "🌅 Inicio/Fin",
+            backgroundColor = PortadaPillWarmBg,
+            borderColor = MoonAmber.copy(alpha = 0.72f),
+            textColor = MoonGold,
+            testTag = "btn_portada_inicio_fin",
+            onClick = onOpenInicioFin,
+          )
+          PortadaBottomPill(
+            text = "🧪 Pruebas",
+            backgroundColor = PortadaPillBlueBg,
+            borderColor = PortadaPillBlueBorder,
+            textColor = PortadaPillBlueText,
+            testTag = "btn_portada_pruebas",
+            onClick = onOpenTests,
+          )
+          PortadaBottomPill(
+            text = "📲 Compartir QR",
+            backgroundColor = PortadaPillWarmBg,
+            borderColor = MoonAmber.copy(alpha = 0.72f),
+            textColor = MoonGold,
+            testTag = "btn_portada_qr_test",
+            onClick = onOpenQrTest,
+          )
         }
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -286,12 +355,46 @@ fun PortadaScreen(
             modifier =
               Modifier
                 .padding(horizontal = 12.dp, vertical = 4.dp)
-                .height(30.dp)
+                .height(28.dp)
                 .testTag("img_logo_omar"),
           )
         }
       }
     }
+  }
+}
+
+@Composable
+private fun PortadaBottomPill(
+  text: String,
+  backgroundColor: Color,
+  borderColor: Color,
+  textColor: Color,
+  testTag: String,
+  onClick: () -> Unit,
+) {
+  Surface(
+    modifier =
+      Modifier
+        .minimumInteractiveComponentSize()
+        .clip(CircleShape)
+        .clickable(onClick = onClick)
+        .testTag(testTag),
+    shape = CircleShape,
+    color = backgroundColor,
+    border = BorderStroke(1.dp, borderColor),
+  ) {
+    Text(
+      text = text,
+      fontSize = 11.5.sp,
+      fontWeight = FontWeight.Bold,
+      color = textColor,
+      maxLines = 1,
+      softWrap = false,
+      overflow = TextOverflow.Ellipsis,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+    )
   }
 }
 

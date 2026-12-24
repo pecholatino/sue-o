@@ -93,6 +93,7 @@ fun QrTestScreen(
   onUrlChange: (String) -> Unit,
   onStartQuickSessionTest: (SessionType) -> Unit,
   onBack: () -> Unit,
+  initialFocusTests: Boolean = false,
 ) {
   val context = LocalContext.current
   val clipboardManager = LocalClipboardManager.current
@@ -248,6 +249,7 @@ fun QrTestScreen(
         }
       }
 
+      if (!initialFocusTests) {
       // Card 1: Instant QR Code for Group Sharing & Testing
       item {
         Surface(
@@ -458,6 +460,8 @@ fun QrTestScreen(
         }
       }
 
+      }
+
       // Card 2: Quick 60-second device tests (from original #panelTest)
       item {
         Surface(
@@ -517,6 +521,58 @@ fun QrTestScreen(
               testTag = "btn_test_colores",
               onClick = { activeVisualTest = QuickVisualTest.COLOR_SEQUENCE },
             )
+          }
+        }
+      }
+
+      if (initialFocusTests) {
+        item {
+          Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = Color.White,
+          ) {
+            Column(
+              modifier = Modifier.padding(16.dp),
+              horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+              Text(
+                text = "📲 COMPARTE TUTA KILLA POR QR",
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.Black,
+                color = Color(0xFF111111),
+                textAlign = TextAlign.Center,
+              )
+              Spacer(modifier = Modifier.height(6.dp))
+              Text(
+                text = "Escanea este código con la cámara de otro celular Android para bajar la app directo (7 días gratis).",
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = Color(0xFF444444),
+                textAlign = TextAlign.Center,
+              )
+              val bmp = qrBitmap
+              if (bmp != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                  modifier =
+                    Modifier
+                      .size(180.dp)
+                      .clip(RoundedCornerShape(14.dp))
+                      .clickable { showFullscreenQr = true },
+                  shape = RoundedCornerShape(14.dp),
+                  color = Color.White,
+                  border = BorderStroke(2.dp, Color(0xFF111111)),
+                ) {
+                  Image(
+                    bitmap = bmp,
+                    contentDescription = "Código QR para descargar TUTA KILLA",
+                    filterQuality = FilterQuality.None,
+                    modifier = Modifier.fillMaxSize().padding(10.dp),
+                  )
+                }
+              }
+            }
           }
         }
       }

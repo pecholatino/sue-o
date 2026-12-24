@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,7 @@ import com.example.ui.TutaKillaViewModel
 import com.example.ui.screens.ActiveSessionScreen
 import com.example.ui.screens.DayDetailRecordingScreen
 import com.example.ui.screens.InfoScreen
+import com.example.ui.screens.InicioFinScreen
 import com.example.ui.screens.LicenseScreen
 import com.example.ui.screens.PortadaScreen
 import com.example.ui.screens.QrTestScreen
@@ -59,7 +61,9 @@ object TutaKillaRoutes {
   const val RECORDING = "recording"
   const val DAY_RECORDING = "day_recording"
   const val INFO = "info"
+  const val INICIO_FIN = "inicio_fin"
   const val QR_TEST = "qr_test"
+  const val QUICK_TESTS = "quick_tests"
   const val ACTIVE_SESSION = "active_session"
   const val LICENSE = "license"
 }
@@ -127,6 +131,12 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
         },
         onOpenInfo = {
           navController.navigate(TutaKillaRoutes.INFO)
+        },
+        onOpenInicioFin = {
+          navController.navigate(TutaKillaRoutes.INICIO_FIN)
+        },
+        onOpenTests = {
+          navController.navigate(TutaKillaRoutes.QUICK_TESTS)
         },
         onOpenQrTest = {
           navController.navigate(TutaKillaRoutes.QR_TEST)
@@ -244,6 +254,26 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
       )
     }
 
+    composable(TutaKillaRoutes.INICIO_FIN) {
+      val activity = LocalContext.current as? ComponentActivity
+      InicioFinScreen(
+        onOpenInfo = {
+          navController.navigate(TutaKillaRoutes.INFO)
+        },
+        onOpenTests = {
+          navController.navigate(TutaKillaRoutes.QUICK_TESTS)
+        },
+        onBack = {
+          navController.popBackStack(TutaKillaRoutes.PORTADA, inclusive = false)
+        },
+        onExitApp = {
+          viewModel.stopTherapySession()
+          viewModel.stopPreviewPlayback()
+          activity?.finish()
+        },
+      )
+    }
+
     composable(TutaKillaRoutes.QR_TEST) {
       QrTestScreen(
         qrUrl = qrTestUrl,
@@ -258,6 +288,25 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
           }
         },
         onBack = { navController.popBackStack() },
+        initialFocusTests = false,
+      )
+    }
+
+    composable(TutaKillaRoutes.QUICK_TESTS) {
+      QrTestScreen(
+        qrUrl = qrTestUrl,
+        onUrlChange = { viewModel.updateQrTestUrl(it) },
+        onStartQuickSessionTest = { sessionType ->
+          viewModel.refreshLicenseStatus()
+          if (viewModel.licenseStatus.value.canUseSessions) {
+            viewModel.startTherapySession(sessionType, PlaybackMode.SCREEN_ONLY, isTestMode = true)
+            navController.navigate(TutaKillaRoutes.ACTIVE_SESSION)
+          } else {
+            navController.navigate(TutaKillaRoutes.LICENSE)
+          }
+        },
+        onBack = { navController.popBackStack() },
+        initialFocusTests = true,
       )
     }
 

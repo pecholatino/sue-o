@@ -36,3 +36,13 @@ val AmberPhraseBg = Color(0xFFFFF8EC)
 val AmberPhraseBorder = Color(0xFFFF9D2E)
 val WarningYellowBg = Color(0xFFFFF3CD)
 val WarningYellowBorder = Color(0xFFFFCC00)
+
+// Portada Bottom Bar & License Card Accents
+val LicenseCardTealBg = Color(0xFF0C313A)
+val LicenseCardEmeraldBorder = Color(0xFF0FA968)
+val LicenseCardEmeraldText = Color(0xFF10C27A)
+val PortadaPillWarmBg = Color(0xFF34312E)
+val PortadaPillBlueBg = Color(0xFF1A4366)
+val PortadaPillBlueBorder = Color(0xFF4291CC)
+val PortadaPillBlueText = Color(0xFFAAD8FF)
+

@@ -14,10 +14,21 @@ class AudioRepository(private val context: Context) {
     File(context.filesDir, "tuta_killa_audio").apply { mkdirs() }
   }
 
-  fun voiceFile(session: SessionType, dayIndex: Int): File =
+  private fun voiceWavFile(session: SessionType, dayIndex: Int): File =
+    File(baseDir, "voz_${session.key}_$dayIndex.wav")
+
+  private fun legacyVoiceM4aFile(session: SessionType, dayIndex: Int): File =
     File(baseDir, "voz_${session.key}_$dayIndex.m4a")
 
-  fun tempVoiceFile(): File = File(baseDir, "temp_recording.m4a")
+  fun voiceFile(session: SessionType, dayIndex: Int): File {
+    val wav = voiceWavFile(session, dayIndex)
+    if (wav.exists() && wav.length() > 0L) return wav
+    val legacy = legacyVoiceM4aFile(session, dayIndex)
+    if (legacy.exists() && legacy.length() > 0L) return legacy
+    return wav
+  }
+
+  fun tempVoiceFile(): File = File(baseDir, "temp_recording.wav")
 
   fun musicFile(session: SessionType, dayIndex: Int): File =
     File(baseDir, "musica_${session.key}_$dayIndex.audio")
@@ -50,11 +61,12 @@ class AudioRepository(private val context: Context) {
 
   fun commitTempRecording(session: SessionType, dayIndex: Int): Result<File> = runCatching {
     val temp = tempVoiceFile()
-    require(temp.exists() && temp.length() > 0L) {
+    require(temp.exists() && temp.length() > 44L) {
       "No se capturó audio suficiente. Intenta hablar un poco más cerca del micrófono."
     }
-    val dest = voiceFile(session, dayIndex)
+    val dest = voiceWavFile(session, dayIndex)
     if (dest.exists()) dest.delete()
+    legacyVoiceM4aFile(session, dayIndex).let { if (it.exists()) it.delete() }
     if (!temp.renameTo(dest)) {
       temp.copyTo(dest, overwrite = true)
       temp.delete()
@@ -77,7 +89,14 @@ class AudioRepository(private val context: Context) {
   ): Result<File> =
     withContext(Dispatchers.IO) {
       runCatching {
-        val dest = if (isVoice) voiceFile(session, dayIndex) else musicFile(session, dayIndex)
+        val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull().orEmpty()
+        val isWav = mime.contains("wav", ignoreCase = true) || uri.toString().endsWith(".wav", ignoreCase = true)
+        val dest =
+          when {
+            isVoice && isWav -> voiceWavFile(session, dayIndex)
+            isVoice -> legacyVoiceM4aFile(session, dayIndex)
+            else -> musicFile(session, dayIndex)
+          }
         val temp = File(baseDir, "import_temp_${System.currentTimeMillis()}")
         context.contentResolver.openInputStream(uri)?.use { input ->
           FileOutputStream(temp).use { output ->
@@ -89,6 +108,10 @@ class AudioRepository(private val context: Context) {
           throw IllegalStateException("El archivo de audio está vacío.")
         }
         if (dest.exists()) dest.delete()
+        if (isVoice) {
+          val other = if (isWav) legacyVoiceM4aFile(session, dayIndex) else voiceWavFile(session, dayIndex)
+          if (other.exists()) other.delete()
+        }
         if (!temp.renameTo(dest)) {
           temp.copyTo(dest, overwrite = true)
           temp.delete()
@@ -99,8 +122,8 @@ class AudioRepository(private val context: Context) {
 
   fun deleteVoice(session: SessionType, dayIndex: Int) {
     runCatching {
-      val file = voiceFile(session, dayIndex)
-      if (file.exists()) file.delete()
+      voiceWavFile(session, dayIndex).let { if (it.exists()) it.delete() }
+      legacyVoiceM4aFile(session, dayIndex).let { if (it.exists()) it.delete() }
     }
   }
 

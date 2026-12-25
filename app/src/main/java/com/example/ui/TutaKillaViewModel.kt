@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.audio.AudioDspProcessor
 import com.example.audio.AudioPlayerManager
 import com.example.audio.BinauralEngine
 import com.example.audio.VoiceRecorderManager
@@ -19,6 +20,7 @@ import com.example.model.PlaybackMode
 import com.example.model.SessionType
 import com.example.model.TutaKillaAffirmations
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class AudioKind {
   VOICE,
@@ -320,7 +323,7 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
             phase = StudioPhase.SAVED,
             hasExistingRecording = true,
             errorMessage = null,
-            statusMessage = "✅ ¡Listo! Tu voz de $dayName quedó guardada.",
+            statusMessage = "✅ ¡Listo! Tu voz de $dayName quedó guardada y nivelada.",
           )
         }
       }
@@ -359,26 +362,25 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
     val file = repository.voiceFile(_activeSession.value, state.dayIndex)
     stopPreviewPlayback()
     _studioState.update { it.copy(isPlayingPreview = true, previewProgress = 0f, errorMessage = null) }
-    previewPlayer.playFile(
-      file = file,
-      volume = 1.0f,
-      looping = false,
-      onCompletion = {
-        previewTickerJob?.cancel()
-        _studioState.update { it.copy(isPlayingPreview = false, previewProgress = 0f) }
-      },
-      onError = { err ->
-        previewTickerJob?.cancel()
-        _studioState.update { it.copy(isPlayingPreview = false, errorMessage = err) }
-      },
-    )
-    startStudioPreviewTicker()
-  }
-
-  private fun startStudioPreviewTicker() {
-    previewTickerJob?.cancel()
     previewTickerJob =
       viewModelScope.launch {
+        withContext(Dispatchers.IO) {
+          AudioDspProcessor.boostExistingVoiceIfQuiet(file)
+        }
+        if (!_studioState.value.isPlayingPreview) return@launch
+        previewPlayer.playFile(
+          file = file,
+          volume = 1.0f,
+          looping = false,
+          onCompletion = {
+            previewTickerJob?.cancel()
+            _studioState.update { it.copy(isPlayingPreview = false, previewProgress = 0f) }
+          },
+          onError = { err ->
+            previewTickerJob?.cancel()
+            _studioState.update { it.copy(isPlayingPreview = false, errorMessage = err) }
+          },
+        )
         while (isActive && _studioState.value.isPlayingPreview) {
           _studioState.update { it.copy(previewProgress = previewPlayer.progressFraction()) }
           delay(100L)
@@ -402,22 +404,30 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
         AudioKind.MUSIC -> repository.musicFile(session, dayIndex)
       }
     _previewState.value = PreviewPlaybackState(dayIndex, kind, 0f)
-    previewPlayer.playFile(
-      file = file,
-      volume = if (kind == AudioKind.VOICE) 1.0f else 0.7f,
-      looping = false,
-      onCompletion = {
-        previewTickerJob?.cancel()
-        _previewState.value = PreviewPlaybackState()
-      },
-      onError = { err ->
-        previewTickerJob?.cancel()
-        _previewState.value = PreviewPlaybackState()
-        _userBanner.value = err
-      },
-    )
     previewTickerJob =
       viewModelScope.launch {
+        if (kind == AudioKind.VOICE) {
+          withContext(Dispatchers.IO) {
+            AudioDspProcessor.boostExistingVoiceIfQuiet(file)
+          }
+          if (_previewState.value.playingDayIndex != dayIndex || _previewState.value.playingKind != kind) {
+            return@launch
+          }
+        }
+        previewPlayer.playFile(
+          file = file,
+          volume = if (kind == AudioKind.VOICE) 1.0f else 0.7f,
+          looping = false,
+          onCompletion = {
+            previewTickerJob?.cancel()
+            _previewState.value = PreviewPlaybackState()
+          },
+          onError = { err ->
+            previewTickerJob?.cancel()
+            _previewState.value = PreviewPlaybackState()
+            _userBanner.value = err
+          },
+        )
         while (isActive && _previewState.value.playingDayIndex == dayIndex) {
           _previewState.update { it.copy(progress = previewPlayer.progressFraction()) }
           delay(100L)
@@ -467,14 +477,14 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
           refreshWeekStatus()
           val dayName = TutaKillaAffirmations.forSession(session)[dayIndex].dayName
           if (kind == AudioKind.VOICE) {
-            _userBanner.value = "✅ Tu voz de $dayName quedó guardada."
+            _userBanner.value = "✅ Tu voz de $dayName quedó guardada y nivelada."
             if (_studioState.value.isVisible && _studioState.value.dayIndex == dayIndex) {
               _studioState.update {
                 it.copy(
                   phase = StudioPhase.SAVED,
                   hasExistingRecording = true,
                   errorMessage = null,
-                  statusMessage = "✅ Audio guardado para $dayName.",
+                  statusMessage = "✅ Audio guardado y nivelado para $dayName.",
                 )
               }
             }
@@ -585,6 +595,9 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
     val voiceFile = repository.voiceFile(sessionType, dayIndex)
     voiceRepeatJob =
       viewModelScope.launch {
+        withContext(Dispatchers.IO) {
+          AudioDspProcessor.boostExistingVoiceIfQuiet(voiceFile)
+        }
         while (isActive && _therapyState.value.isActive) {
           if (!_therapyState.value.isPaused) {
             sessionExtraPlayer.playFile(file = voiceFile, volume = 1.0f, looping = false)

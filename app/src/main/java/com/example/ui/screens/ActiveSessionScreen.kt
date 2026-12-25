@@ -75,8 +75,8 @@ fun ActiveSessionScreen(
   val modeLabel =
     when (state.mode) {
       PlaybackMode.VOICE ->
-        "🔊 con voz - Sonará tu voz de ${state.todayAffirmation.dayName} cada 45 seg"
-      PlaybackMode.MUSIC -> "🎵 con música - Tu música suave + tono binaural"
+        "🔊 Ejecutar con voz - Sonará tu voz de ${state.todayAffirmation.dayName} cada 45 seg"
+      PlaybackMode.MUSIC -> "🎵 Ejecutar con música - Tu música suave + tono binaural"
       PlaybackMode.SCREEN_ONLY -> "✨ solo pantalla - Solo luz + sonido"
     }
 

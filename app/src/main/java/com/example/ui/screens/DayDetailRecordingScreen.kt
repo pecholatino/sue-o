@@ -75,6 +75,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
@@ -409,6 +410,8 @@ fun DayDetailRecordingScreen(
               amplitudes = studioState.amplitudes,
               isRecording = studioState.phase == StudioPhase.RECORDING,
               isSaved = hasVoice,
+              isPlayingPreview = studioState.isPlayingPreview,
+              previewProgress = studioState.previewProgress,
             )
 
             if (studioState.phase == StudioPhase.RECORDING || studioState.elapsedMs > 0L) {
@@ -869,34 +872,92 @@ private fun InlineAudioWaveform(
   amplitudes: List<Float>,
   isRecording: Boolean,
   isSaved: Boolean,
+  isPlayingPreview: Boolean = false,
+  previewProgress: Float = 0f,
 ) {
-  val barColor =
+  val currentLevel = amplitudes.lastOrNull()?.coerceIn(0f, 1f) ?: 0f
+  val borderColor =
     when {
-      isRecording -> RecordCoral
-      isSaved -> SuccessEmerald
-      else -> MoonGold.copy(alpha = 0.45f)
+      isRecording ->
+        lerp(
+          RecordCoral.copy(alpha = 0.45f),
+          MoonGoldWarm.copy(alpha = 0.9f),
+          currentLevel.coerceIn(0f, 1f),
+        )
+      isPlayingPreview -> SuccessEmerald.copy(alpha = 0.85f)
+      isSaved -> SuccessEmerald.copy(alpha = 0.35f)
+      else -> Color.White.copy(alpha = 0.1f)
     }
+  val borderWidth = if (isRecording) (1f + currentLevel * 1.1f).dp else if (isPlayingPreview) 1.5.dp else 1.dp
 
   Surface(
-    modifier = Modifier.fillMaxWidth().height(50.dp),
+    modifier = Modifier.fillMaxWidth().height(54.dp),
     shape = RoundedCornerShape(14.dp),
     color = NightIndigoBg,
-    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+    border = BorderStroke(borderWidth, borderColor),
   ) {
     Canvas(
       modifier =
-        Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 14.dp, vertical = 8.dp)
+        Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp)
     ) {
       val count = amplitudes.size.coerceAtLeast(1)
       val slotWidth = size.width / count
       val barWidth = (slotWidth * 0.55f).coerceAtLeast(3.dp.toPx())
+      val minBarHeight = 4.5.dp.toPx().coerceAtMost(size.height)
       val centerY = size.height / 2f
+      val clampedProgress = previewProgress.coerceIn(0f, 1f)
+      val activePreviewCount = (clampedProgress * count).toInt()
 
       amplitudes.forEachIndexed { index, rawAmp ->
-        val amp = if (isRecording) rawAmp else if (isSaved) 0.25f else 0.12f
-        val barHeight = (size.height * amp).coerceAtLeast(6.dp.toPx())
+        val normalizedAmp =
+          when {
+            isRecording -> rawAmp.coerceIn(0f, 1f)
+            isPlayingPreview -> {
+              val wave = 0.38f + 0.32f * kotlin.math.abs(kotlin.math.sin((index * 0.65f + clampedProgress * 12f).toDouble())).toFloat()
+              if (index <= activePreviewCount) wave.coerceIn(0.18f, 0.95f) else 0.22f
+            }
+            isSaved -> 0.24f
+            else -> 0.10f
+          }
+
+        val barHeight = minBarHeight + (size.height - minBarHeight) * normalizedAmp
         val x = index * slotWidth + (slotWidth - barWidth) / 2f
         val y = centerY - barHeight / 2f
+
+        val barColor =
+          when {
+            isRecording -> {
+              if (normalizedAmp > 0.35f) {
+                val t = ((normalizedAmp - 0.35f) / 0.65f).coerceIn(0f, 1f)
+                lerp(RecordCoral, MoonGoldWarm, t)
+              } else {
+                RecordCoral
+              }
+            }
+            isPlayingPreview -> {
+              if (index <= activePreviewCount) SuccessEmerald else SuccessEmerald.copy(alpha = 0.28f)
+            }
+            isSaved -> SuccessEmerald.copy(alpha = 0.7f)
+            else -> MoonGold.copy(alpha = 0.45f)
+          }
+
+        // Subtle glowing halo behind active tall recording peaks
+        if (isRecording && normalizedAmp > 0.32f) {
+          val haloExpandX = barWidth * 0.65f
+          val haloExpandY = 3.dp.toPx()
+          val haloAlpha = (0.14f + (normalizedAmp - 0.32f) * 0.32f).coerceIn(0.14f, 0.36f)
+          drawRoundRect(
+            color = barColor.copy(alpha = haloAlpha),
+            topLeft = Offset(x - haloExpandX / 2f, (y - haloExpandY / 2f).coerceAtLeast(0f)),
+            size =
+              Size(
+                barWidth + haloExpandX,
+                (barHeight + haloExpandY).coerceAtMost(size.height),
+              ),
+            cornerRadius = CornerRadius((barWidth + haloExpandX) / 2f, (barWidth + haloExpandX) / 2f),
+          )
+        }
+
         drawRoundRect(
           color = barColor,
           topLeft = Offset(x, y),

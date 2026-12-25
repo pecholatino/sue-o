@@ -94,6 +94,7 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
   val studioState by viewModel.studioState.collectAsStateWithLifecycle()
   val therapyState by viewModel.therapyState.collectAsStateWithLifecycle()
   val qrTestUrl by viewModel.qrTestUrl.collectAsStateWithLifecycle()
+  val voiceIntervalSeconds by viewModel.voiceIntervalSeconds.collectAsStateWithLifecycle()
   val licenseStatus by viewModel.licenseStatus.collectAsStateWithLifecycle()
   val activationFeedback by viewModel.activationFeedback.collectAsStateWithLifecycle()
   val updateResult by viewModel.updateResult.collectAsStateWithLifecycle()
@@ -167,6 +168,8 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
         isPlayingVoicePreview = isPlayingVoicePreview,
         isPlayingMusicPreview = isPlayingMusicPreview,
         previewProgress = previewState.progress,
+        voiceIntervalSeconds = voiceIntervalSeconds,
+        onVoiceIntervalChange = { viewModel.setVoiceIntervalSeconds(it) },
         onBackToPortada = {
           viewModel.stopPreviewPlayback()
           navController.popBackStack(TutaKillaRoutes.PORTADA, inclusive = false)

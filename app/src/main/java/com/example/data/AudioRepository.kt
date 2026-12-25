@@ -133,4 +133,26 @@ class AudioRepository(private val context: Context) {
       if (file.exists()) file.delete()
     }
   }
+
+  fun optionalWelcomeFile(session: SessionType): File? {
+    val candidates =
+      listOf(
+        File(baseDir, "bienvenida_${session.key}.wav"),
+        File(baseDir, "bienvenida_${session.key}.m4a"),
+        File(baseDir, "bienvenida.wav"),
+        File(baseDir, "bienvenida.m4a"),
+      )
+    return candidates.firstOrNull { it.exists() && it.length() > 0L }
+  }
+
+  fun optionalClosingFile(session: SessionType): File? {
+    val candidates =
+      listOf(
+        File(baseDir, "cierre_${session.key}.wav"),
+        File(baseDir, "cierre_${session.key}.m4a"),
+        File(baseDir, "cierre.wav"),
+        File(baseDir, "cierre.m4a"),
+      )
+    return candidates.firstOrNull { it.exists() && it.length() > 0L }
+  }
 }

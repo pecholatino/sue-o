@@ -134,4 +134,28 @@ class AudioDspProcessorTest {
     assertTrue("Meter must increase monotonically from floor to normal", floorMeter < quietMeter && quietMeter < normalMeter)
     assertTrue("Meter must increase monotonically from normal to loud", normalMeter < loudMeter)
   }
+
+  @Test
+  fun trimSilenceWithMinus40DbThresholdKeepsNaturalMarginsAndFades() {
+    // 1.0s leading silence + 0.6s clear voice + 1.0s trailing silence
+    val leadSilence = ShortArray(sampleRate)
+    val voice = generateSine(durationSec = 0.6, freqHz = 220.0, amplitude = 2500.0)
+    val tailSilence = ShortArray(sampleRate)
+    val combined = leadSilence + voice + tailSilence
+
+    val wavFile = createWavFile("trim_margins.wav", combined)
+    val result = AudioDspProcessor.trimSilenceAndApplyFades(wavFile, normalizeVoice = true)
+
+    assertTrue("Expected WAV to be trimmed", result.modified)
+    val expectedMinSamples = (sampleRate * (0.6 + 0.15 + 0.25 - 0.04)).roundToInt()
+    val expectedMaxSamples = (sampleRate * (0.6 + 0.15 + 0.25 + 0.06)).roundToInt()
+    assertTrue(
+      "Trimmed length should preserve ~150ms start + 250ms end margins ($expectedMinSamples..$expectedMaxSamples), got ${result.trimmedSamples}",
+      result.trimmedSamples in expectedMinSamples..expectedMaxSamples,
+    )
+
+    val outWav = AudioDspProcessor.readWav(wavFile)!!
+    assertEquals("First sample should start at zero after cosine fade-in", 0, outWav.samples.first().toInt())
+    assertEquals("Last sample should end at zero after cosine fade-out", 0, outWav.samples.last().toInt())
+  }
 }

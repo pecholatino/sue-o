@@ -79,6 +79,8 @@ fun SessionSelectScreen(
   isPlayingVoicePreview: Boolean,
   isPlayingMusicPreview: Boolean,
   previewProgress: Float,
+  voiceIntervalSeconds: Int = 45,
+  onVoiceIntervalChange: (Int) -> Unit = {},
   onBackToPortada: () -> Unit,
   onOpenRecording: () -> Unit,
   onOpenQrTest: () -> Unit,
@@ -321,6 +323,48 @@ fun SessionSelectScreen(
               color = MoonGoldWarm,
               trackColor = Color.White.copy(alpha = 0.16f),
             )
+          }
+
+          if (canUseVoice && hasTodayVoice) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = "Cada:",
+                color = Color(0xFFE0D8C8),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+              )
+              listOf(20, 30, 45).forEach { sec ->
+                val selected = voiceIntervalSeconds == sec
+                Surface(
+                  modifier =
+                    Modifier
+                      .minimumInteractiveComponentSize()
+                      .clip(CircleShape)
+                      .clickable { onVoiceIntervalChange(sec) }
+                      .testTag("chip_intervalo_${sec}s"),
+                  shape = CircleShape,
+                  color = if (selected) MoonGoldWarm else Color.White.copy(alpha = 0.08f),
+                  border =
+                    BorderStroke(
+                      1.dp,
+                      if (selected) MoonGoldWarm else Color.White.copy(alpha = 0.25f),
+                    ),
+                ) {
+                  Text(
+                    text = "${sec}s",
+                    color = if (selected) DeepNightCard else Color.White,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                  )
+                }
+              }
+            }
           }
         }
 

@@ -36,6 +36,11 @@ object AudioDspProcessor {
   const val HIGH_PASS_CUTOFF_HZ = 75.0
   const val WINDOW_MS = 10
   const val ACTIVITY_FLOOR_RMS = 65.0 // ~-54 dBFS
+  const val VOICE_DETECT_THRESHOLD_RMS = 328.0 // ~-40 dBFS (32767 * 10^(-40/20))
+  const val DEFAULT_TRIM_PAD_START_MS = 150
+  const val DEFAULT_TRIM_PAD_END_MS = 250
+  const val DEFAULT_FADE_IN_MS = 120
+  const val DEFAULT_FADE_OUT_MS = 320
   const val TARGET_ACTIVE_RMS = 6500.0 // ~-14 dBFS
   const val MAX_VOICE_GAIN = 14.0 // ~+22.9 dB
   const val SILENCE_PEAK_THRESHOLD = 180
@@ -235,10 +240,11 @@ object AudioDspProcessor {
 
   fun trimSilenceAndApplyFades(
     wavFile: File,
-    silenceThresholdRms: Double = ACTIVITY_FLOOR_RMS,
-    fadeInMs: Int = 18,
-    fadeOutMs: Int = 25,
-    paddingMs: Int = 60,
+    silenceThresholdRms: Double = VOICE_DETECT_THRESHOLD_RMS,
+    fadeInMs: Int = DEFAULT_FADE_IN_MS,
+    fadeOutMs: Int = DEFAULT_FADE_OUT_MS,
+    paddingStartMs: Int = DEFAULT_TRIM_PAD_START_MS,
+    paddingEndMs: Int = DEFAULT_TRIM_PAD_END_MS,
     normalizeVoice: Boolean = true,
   ): AudioTrimResult {
     val wav = readWav(wavFile) ?: return AudioTrimResult(false, 0, 0, appliedGain = 1.0)
@@ -255,34 +261,46 @@ object AudioDspProcessor {
     val chCount = wav.channels.coerceAtLeast(1)
     val windowFrames = ((wav.sampleRate * WINDOW_MS) / 1000.0).roundToInt().coerceAtLeast(1)
     val windowSamples = windowFrames * chCount
-    val padFrames = ((wav.sampleRate * paddingMs.coerceAtLeast(0)) / 1000.0).roundToInt()
+    val padStartFrames = ((wav.sampleRate * paddingStartMs.coerceAtLeast(0)) / 1000.0).roundToInt()
+    val padEndFrames = ((wav.sampleRate * paddingEndMs.coerceAtLeast(0)) / 1000.0).roundToInt()
 
-    var firstActiveSample = -1
-    var lastActiveSample = -1
-    var pos = 0
-    while (pos < working.size) {
-      val end = (pos + windowSamples).coerceAtMost(working.size)
-      val count = end - pos
-      if (count > 0) {
-        var sq = 0.0
-        for (i in pos until end) {
-          val v = working[i].toDouble()
-          sq += v * v
+    fun findBounds(thresholdRms: Double): Pair<Int, Int> {
+      var first = -1
+      var last = -1
+      var pos = 0
+      while (pos < working.size) {
+        val end = (pos + windowSamples).coerceAtMost(working.size)
+        val count = end - pos
+        if (count > 0) {
+          var sq = 0.0
+          for (i in pos until end) {
+            val v = working[i].toDouble()
+            sq += v * v
+          }
+          val rms = sqrt(sq / count.toDouble())
+          if (rms > thresholdRms) {
+            if (first < 0) first = pos
+            last = end
+          }
         }
-        val rms = sqrt(sq / count.toDouble())
-        if (rms >= silenceThresholdRms) {
-          if (firstActiveSample < 0) firstActiveSample = pos
-          lastActiveSample = end
-        }
+        pos = end
       }
-      pos = end
+      return first to last
+    }
+
+    var (firstActiveSample, lastActiveSample) = findBounds(silenceThresholdRms)
+    // Fallback for extremely soft voices below -40 dBFS so we do not lose whispered phrases
+    if (firstActiveSample < 0 && silenceThresholdRms > ACTIVITY_FLOOR_RMS) {
+      val fallback = findBounds(ACTIVITY_FLOOR_RMS)
+      firstActiveSample = fallback.first
+      lastActiveSample = fallback.second
     }
 
     val processed: ShortArray
     if (firstActiveSample >= 0 && lastActiveSample > firstActiveSample) {
-      val startSample = (firstActiveSample - padFrames * chCount).coerceAtLeast(0)
+      val startSample = (firstActiveSample - padStartFrames * chCount).coerceAtLeast(0)
       val alignedStart = startSample - (startSample % chCount)
-      val endSample = (lastActiveSample + padFrames * chCount).coerceAtMost(working.size)
+      val endSample = (lastActiveSample + padEndFrames * chCount).coerceAtMost(working.size)
       val alignedEnd = endSample - (endSample % chCount)
       processed =
         if (alignedEnd > alignedStart) {

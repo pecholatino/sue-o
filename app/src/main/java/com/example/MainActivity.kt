@@ -100,6 +100,8 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
   val qrTestUrl by viewModel.qrTestUrl.collectAsStateWithLifecycle()
   val voiceIntervalSeconds by viewModel.voiceIntervalSeconds.collectAsStateWithLifecycle()
   val licenseStatus by viewModel.licenseStatus.collectAsStateWithLifecycle()
+  val remoteConfig by viewModel.remoteConfig.collectAsStateWithLifecycle()
+  val remoteConfigFeedback by viewModel.remoteConfigFeedback.collectAsStateWithLifecycle()
   val activationFeedback by viewModel.activationFeedback.collectAsStateWithLifecycle()
   val updateResult by viewModel.updateResult.collectAsStateWithLifecycle()
   val userBanner by viewModel.userBanner.collectAsStateWithLifecycle()
@@ -107,6 +109,7 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
 
   LaunchedEffect(Unit) {
     viewModel.refreshLicenseStatus()
+    viewModel.refreshRemoteConfig(silent = true)
   }
 
   LaunchedEffect(userBanner) {
@@ -124,6 +127,7 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
     composable(TutaKillaRoutes.PORTADA) {
       PortadaScreen(
         licenseStatus = licenseStatus,
+        remoteConfig = remoteConfig,
         onSelectSession = { session ->
           viewModel.refreshLicenseStatus()
           if (viewModel.licenseStatus.value.canUseSessions) {
@@ -320,6 +324,8 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
     composable(TutaKillaRoutes.LICENSE) {
       LicenseScreen(
         licenseStatus = licenseStatus,
+        remoteConfig = remoteConfig,
+        remoteConfigFeedback = remoteConfigFeedback,
         activationFeedback = activationFeedback,
         updateResult = updateResult,
         initialSelectedPlan = initialLicensePlan,

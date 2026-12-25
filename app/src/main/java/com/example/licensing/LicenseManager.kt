@@ -91,9 +91,13 @@ class LicenseManager(private val context: Context) {
     return derived
   }
 
-  fun currentStatus(nowMs: Long = System.currentTimeMillis()): LicenseStatus {
+  fun currentStatus(
+    nowMs: Long = System.currentTimeMillis(),
+    trialDays: Int = TRIAL_DAYS.toInt(),
+  ): LicenseStatus {
     restoreBackupIfPrefsMissing()
     val deviceCode = getOrCreateDeviceCode()
+    val effectiveTrialDays = trialDays.coerceIn(RemoteConfig.MIN_TRIAL_DAYS, RemoteConfig.MAX_TRIAL_DAYS).toLong()
 
     var trialStart = prefs.getLong(KEY_TRIAL_START, 0L)
     if (trialStart <= 0L) {
@@ -132,10 +136,12 @@ class LicenseManager(private val context: Context) {
       }
     }
 
-    val trialEnd = trialStart + (TRIAL_DAYS * DAY_MS)
+    val trialEnd = trialStart + (effectiveTrialDays * DAY_MS)
     if (trialEnd > effectiveNow) {
       val remDays =
-        ceil((trialEnd - effectiveNow).toDouble() / DAY_MS.toDouble()).toInt().coerceIn(1, 7)
+        ceil((trialEnd - effectiveNow).toDouble() / DAY_MS.toDouble())
+          .toInt()
+          .coerceIn(1, effectiveTrialDays.toInt())
       return LicenseStatus(
         deviceCode = deviceCode,
         tier = EffectiveTier.TRIAL_PRO,
@@ -156,8 +162,13 @@ class LicenseManager(private val context: Context) {
     )
   }
 
-  fun activateCode(rawCode: String, nowMs: Long = System.currentTimeMillis()): ActivationResult {
-    val statusBefore = currentStatus(nowMs)
+  fun activateCode(
+    rawCode: String,
+    nowMs: Long = System.currentTimeMillis(),
+    trialDays: Int = TRIAL_DAYS.toInt(),
+  ): ActivationResult {
+    val effectiveTrialDays = trialDays.coerceIn(RemoteConfig.MIN_TRIAL_DAYS, RemoteConfig.MAX_TRIAL_DAYS).toLong()
+    val statusBefore = currentStatus(nowMs, effectiveTrialDays.toInt())
     when (val verification = LicenseCrypto.verifyActivationCode(rawCode, statusBefore.deviceCode)) {
       LicenseCrypto.VerifyOutcome.InvalidFormat -> {
         return ActivationResult.Rejected(
@@ -187,7 +198,7 @@ class LicenseManager(private val context: Context) {
 
         val effectiveNow = maxOf(nowMs, prefs.getLong(KEY_MAX_SEEN_TIME, nowMs))
         val trialStart = prefs.getLong(KEY_TRIAL_START, effectiveNow)
-        val trialEnd = trialStart + (TRIAL_DAYS * DAY_MS)
+        val trialEnd = trialStart + (effectiveTrialDays * DAY_MS)
         val newLifetime: Boolean
         val newExpiresMs: Long
 
@@ -222,7 +233,7 @@ class LicenseManager(private val context: Context) {
           .apply()
 
         persistSignedBackup()
-        val updated = currentStatus(nowMs)
+        val updated = currentStatus(nowMs, effectiveTrialDays.toInt())
         val durationText =
           if (newLifetime) "Permanente" else "${payload.duration.label}"
         return ActivationResult.Activated(

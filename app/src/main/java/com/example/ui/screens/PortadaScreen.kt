@@ -35,6 +35,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.licensing.EffectiveTier
 import com.example.licensing.LicenseStatus
+import com.example.licensing.RemoteConfig
 import com.example.model.SessionType
 import com.example.ui.theme.CreamText
 import com.example.ui.theme.DeepNightCard
@@ -64,6 +68,7 @@ import com.example.ui.theme.SlateCardSurface
 @Composable
 fun PortadaScreen(
   licenseStatus: LicenseStatus,
+  remoteConfig: RemoteConfig = RemoteConfig(),
   onSelectSession: (SessionType) -> Unit,
   onOpenInfo: () -> Unit,
   onOpenInicioFin: () -> Unit,
@@ -71,6 +76,7 @@ fun PortadaScreen(
   onOpenQrTest: () -> Unit,
   onOpenLicense: () -> Unit,
 ) {
+  val context = LocalContext.current
   Box(
     modifier =
       Modifier
@@ -229,6 +235,41 @@ fun PortadaScreen(
           color = CreamText.copy(alpha = 0.88f),
           textAlign = TextAlign.Center,
         )
+
+        if (remoteConfig.homeNotice.isNotBlank()) {
+          val noticeUrl = remoteConfig.safeNoticeUrlOrNull()
+          Spacer(modifier = Modifier.height(6.dp))
+          Surface(
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .then(
+                  if (noticeUrl != null) {
+                    Modifier
+                      .minimumInteractiveComponentSize()
+                      .clip(RoundedCornerShape(12.dp))
+                      .clickable {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(noticeUrl)))
+                      }
+                  } else {
+                    Modifier
+                  }
+                )
+                .testTag("card_aviso_remoto"),
+            shape = RoundedCornerShape(12.dp),
+            color = DeepNightCard,
+            border = BorderStroke(1.dp, MoonGold.copy(alpha = 0.7f)),
+          ) {
+            Text(
+              text = remoteConfig.homeNotice,
+              color = MoonGold,
+              fontSize = 12.sp,
+              fontWeight = FontWeight.Bold,
+              textAlign = TextAlign.Center,
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+          }
+        }
 
         Spacer(modifier = Modifier.height(6.dp))
 

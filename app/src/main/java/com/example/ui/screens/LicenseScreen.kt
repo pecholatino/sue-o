@@ -69,6 +69,7 @@ import com.example.licensing.LicenseDuration
 import com.example.licensing.LicenseManager
 import com.example.licensing.LicensePlan
 import com.example.licensing.LicenseStatus
+import com.example.licensing.RemoteConfig
 import com.example.licensing.UpdateCheckResult
 import com.example.ui.components.TutaKillaCompactHeader
 import com.example.ui.theme.DeepNightCard
@@ -85,6 +86,8 @@ import com.example.ui.theme.SuccessEmerald
 @Composable
 fun LicenseScreen(
   licenseStatus: LicenseStatus,
+  remoteConfig: RemoteConfig = RemoteConfig(),
+  remoteConfigFeedback: String? = null,
   activationFeedback: Pair<Boolean, String>?,
   updateResult: UpdateCheckResult,
   initialSelectedPlan: LicensePlan = LicensePlan.PRO,
@@ -126,7 +129,7 @@ fun LicenseScreen(
 
   val statusHeadline =
     when (licenseStatus.tier) {
-      EffectiveTier.EXPIRED -> "Tu prueba gratuita de 7 días terminó"
+      EffectiveTier.EXPIRED -> "Tu prueba gratuita de ${remoteConfig.trialDays} días terminó"
       EffectiveTier.TRIAL_PRO ->
         if (licenseStatus.daysRemaining <= 1) "Último día de tu prueba gratis"
         else "Prueba gratis activa • ${licenseStatus.daysRemaining} días restantes"
@@ -143,7 +146,7 @@ fun LicenseScreen(
       EffectiveTier.EXPIRED ->
         "Tus audios grabados siguen guardados en tu teléfono. Elige un plan y pide tu código por WhatsApp para seguir usando TUTA KILLA."
       EffectiveTier.TRIAL_PRO ->
-        "Tienes todas las funciones desbloqueadas durante 7 días. Cuando quieras, activa tu Plan Básico o PRO sin perder tus grabaciones."
+        "Tienes todas las funciones desbloqueadas durante ${remoteConfig.trialDays} días. Cuando quieras, activa tu Plan Básico o PRO sin perder tus grabaciones."
       EffectiveTier.PAID_BASIC ->
         "Tienes Sueño, Antiestrés y Bienestar con música y pantalla. Si quieres grabar tu propia voz de los 7 días, sube a Plan PRO."
       EffectiveTier.PAID_PRO ->
@@ -347,6 +350,24 @@ fun LicenseScreen(
             )
           }
 
+          if (remoteConfig.plansPromoMessage.isNotBlank()) {
+            Surface(
+              modifier = Modifier.fillMaxWidth(),
+              shape = RoundedCornerShape(10.dp),
+              color = Color(0xFFFFF8EC),
+              border = BorderStroke(1.dp, MoonGoldWarm),
+            ) {
+              Text(
+                text = remoteConfig.plansPromoMessage,
+                color = Color(0xFF78350F),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+              )
+            }
+          }
+
           FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -354,9 +375,11 @@ fun LicenseScreen(
           ) {
             durationOptions.forEach { dur ->
               val isSelected = selectedDuration == dur
+              val priceLabel = remoteConfig.formattedPrice(selectedPlan, dur)
               Surface(
                 modifier =
                   Modifier
+                    .minimumInteractiveComponentSize()
                     .clip(CircleShape)
                     .clickable { selectedDuration = dur },
                 shape = CircleShape,
@@ -366,7 +389,7 @@ fun LicenseScreen(
                   else BorderStroke(1.dp, Color(0xFFD1D5DB)),
               ) {
                 Text(
-                  text = dur.label,
+                  text = if (priceLabel != null) "${dur.label} · $priceLabel" else dur.label,
                   fontSize = 11.5.sp,
                   fontWeight = FontWeight.Bold,
                   color = if (isSelected) MoonGold else Color(0xFF374151),
@@ -376,17 +399,32 @@ fun LicenseScreen(
             }
           }
 
+          val selectedPrice = remoteConfig.formattedPrice(selectedPlan, selectedDuration)
+          if (selectedPrice != null) {
+            Text(
+              text = "Valor seleccionado: ${selectedPlan.displayName} · ${selectedDuration.label} — $selectedPrice",
+              color = HealingGreenDarkStart,
+              fontSize = 12.5.sp,
+              fontWeight = FontWeight.ExtraBold,
+              textAlign = TextAlign.Center,
+              modifier = Modifier.fillMaxWidth(),
+            )
+          }
+
           Button(
             onClick = {
+              val priceLine =
+                if (selectedPrice != null) "\n• Valor: $selectedPrice" else ""
               val msg =
                 "Hola, quiero activar TUTA KILLA.\n" +
                   "• Código de teléfono: ${licenseStatus.deviceCode}\n" +
                   "• Plan elegido: ${selectedPlan.displayName}\n" +
-                  "• Tiempo: ${selectedDuration.label}\n" +
-                  "Por favor envíame los datos para transferencia."
+                  "• Tiempo: ${selectedDuration.label}" +
+                  priceLine +
+                  "\nPor favor envíame los datos para transferencia."
               val waUri =
                 Uri.parse(
-                  "https://wa.me/${LicenseManager.WHATSAPP_NUMBER_INTL}?text=${Uri.encode(msg)}"
+                  "https://wa.me/${remoteConfig.sanitizedWhatsappNumber()}?text=${Uri.encode(msg)}"
                 )
               context.startActivity(Intent(Intent.ACTION_VIEW, waUri))
             },
@@ -633,6 +671,16 @@ fun LicenseScreen(
             }
             else -> Unit
           }
+
+          remoteConfigFeedback?.let { feedback ->
+            Text(
+              text = feedback,
+              color =
+                if (feedback.startsWith("✅")) Color(0xFF86EFAC) else MutedLavender,
+              fontSize = 11.5.sp,
+              fontWeight = FontWeight.SemiBold,
+            )
+          }
         }
       }
     }
@@ -753,7 +801,7 @@ fun LicenseScreen(
                 "Por favor envíame mi código de regalo de 3 días."
             val waUri =
               Uri.parse(
-                "https://wa.me/${LicenseManager.WHATSAPP_NUMBER_INTL}?text=${Uri.encode(msg)}"
+                "https://wa.me/${remoteConfig.sanitizedWhatsappNumber()}?text=${Uri.encode(msg)}"
               )
             context.startActivity(Intent(Intent.ACTION_VIEW, waUri))
           },

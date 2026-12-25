@@ -13,6 +13,9 @@ import com.example.data.AudioRepository
 import com.example.licensing.ActivationResult
 import com.example.licensing.LicenseManager
 import com.example.licensing.LicenseStatus
+import com.example.licensing.RemoteConfig
+import com.example.licensing.RemoteConfigManager
+import com.example.licensing.RemoteConfigResult
 import com.example.licensing.UpdateCheckResult
 import com.example.licensing.UpdateChecker
 import com.example.model.DailyAffirmation
@@ -103,13 +106,21 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
 
   private val repository = AudioRepository(application)
   private val licenseManager = LicenseManager(application)
+  private val remoteConfigManager = RemoteConfigManager(application)
   private val recorder = VoiceRecorderManager(application)
   private val previewPlayer = AudioPlayerManager()
   private val sessionMusicPlayer = AudioPlayerManager()
   private val sessionVoicePlayer = AudioPlayerManager()
   private val binauralEngine = BinauralEngine()
 
-  private val _licenseStatus = MutableStateFlow(licenseManager.currentStatus())
+  private val _remoteConfig = MutableStateFlow(remoteConfigManager.loadCached())
+  val remoteConfig: StateFlow<RemoteConfig> = _remoteConfig.asStateFlow()
+
+  private val _remoteConfigFeedback = MutableStateFlow<String?>(null)
+  val remoteConfigFeedback: StateFlow<String?> = _remoteConfigFeedback.asStateFlow()
+
+  private val _licenseStatus =
+    MutableStateFlow(licenseManager.currentStatus(trialDays = _remoteConfig.value.trialDays))
   val licenseStatus: StateFlow<LicenseStatus> = _licenseStatus.asStateFlow()
 
   private val _activationFeedback = MutableStateFlow<Pair<Boolean, String>?>(null)
@@ -121,7 +132,7 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
   private val _qrTestUrl =
     MutableStateFlow(
       prefs.getString("qr_test_url", null)?.takeIf { it.isNotBlank() }
-        ?: UpdateChecker.FALLBACK_APK_URL
+        ?: _remoteConfig.value.safeQrUrl()
     )
   val qrTestUrl: StateFlow<String> = _qrTestUrl.asStateFlow()
 
@@ -142,7 +153,11 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
 
   fun updateQrTestUrl(url: String) {
     _qrTestUrl.value = url
-    prefs.edit().putString("qr_test_url", url).apply()
+    prefs
+      .edit()
+      .putString("qr_test_url", url)
+      .putBoolean("qr_test_url_custom", url.isNotBlank())
+      .apply()
   }
 
   private val _voiceDays = MutableStateFlow(repository.getVoiceStatusForWeek(SessionType.SUENIO))
@@ -209,11 +224,40 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
   }
 
   fun refreshLicenseStatus() {
-    _licenseStatus.value = licenseManager.currentStatus()
+    _licenseStatus.value = licenseManager.currentStatus(trialDays = _remoteConfig.value.trialDays)
+  }
+
+  fun refreshRemoteConfig(silent: Boolean = false) {
+    viewModelScope.launch {
+      when (val result = remoteConfigManager.fetchAndCache()) {
+        is RemoteConfigResult.Updated -> {
+          val newConfig = result.config
+          _remoteConfig.value = newConfig
+          _licenseStatus.value = licenseManager.currentStatus(trialDays = newConfig.trialDays)
+          if (!prefs.getBoolean("qr_test_url_custom", false)) {
+            _qrTestUrl.value = newConfig.safeQrUrl()
+          }
+          if (!silent) {
+            _remoteConfigFeedback.value = "✅ Datos, precios y WhatsApp actualizados."
+          }
+        }
+        is RemoteConfigResult.Failed -> {
+          if (!silent) {
+            _remoteConfigFeedback.value = result.message
+          }
+        }
+      }
+    }
   }
 
   fun activateLicenseCode(rawCode: String) {
-    when (val res = licenseManager.activateCode(rawCode)) {
+    when (
+      val res =
+        licenseManager.activateCode(
+          rawCode = rawCode,
+          trialDays = _remoteConfig.value.trialDays,
+        )
+    ) {
       is ActivationResult.Activated -> {
         _licenseStatus.value = res.status
         _activationFeedback.value = true to res.message
@@ -231,6 +275,8 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
   fun checkForUpdates() {
     if (_updateResult.value is UpdateCheckResult.Checking) return
     _updateResult.value = UpdateCheckResult.Checking
+    _remoteConfigFeedback.value = null
+    refreshRemoteConfig(silent = false)
     viewModelScope.launch {
       _updateResult.value = UpdateChecker.checkForUpdates()
     }
@@ -569,10 +615,10 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
     stopPreviewPlayback()
     stopTherapySession()
 
-    val currentLicense = licenseManager.currentStatus()
+    val currentLicense = licenseManager.currentStatus(trialDays = _remoteConfig.value.trialDays)
     _licenseStatus.value = currentLicense
     if (!currentLicense.canUseSessions) {
-      _userBanner.value = "Tu prueba de 7 días terminó. Activa un código para continuar."
+      _userBanner.value = "Tu prueba de ${_remoteConfig.value.trialDays} días terminó. Activa un código para continuar."
       return
     }
     if (mode == PlaybackMode.VOICE && !currentLicense.canUseVoice) {

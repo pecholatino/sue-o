@@ -36,11 +36,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.licensing.LicensePlan
 import com.example.model.PlaybackMode
 import com.example.ui.AudioKind
 import com.example.ui.TutaKillaViewModel
+import com.example.ui.components.FloatingBackTab
 import com.example.ui.screens.ActiveSessionScreen
 import com.example.ui.screens.DayDetailRecordingScreen
 import com.example.ui.screens.InfoScreen
@@ -86,6 +88,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
   val navController = rememberNavController()
+  val navBackStackEntry by navController.currentBackStackEntryAsState()
+  val currentRoute = navBackStackEntry?.destination?.route
 
   val activeSession by viewModel.activeSession.collectAsStateWithLifecycle()
   val voiceDays by viewModel.voiceDays.collectAsStateWithLifecycle()
@@ -341,6 +345,47 @@ fun TutaKillaApp(viewModel: TutaKillaViewModel = viewModel()) {
       )
     }
   }
+
+    val canNavigateBack =
+      currentRoute != null &&
+        currentRoute != TutaKillaRoutes.PORTADA &&
+        navController.previousBackStackEntry != null
+
+    FloatingBackTab(
+      visible = canNavigateBack,
+      isSubtle = currentRoute == TutaKillaRoutes.ACTIVE_SESSION,
+      onClick = {
+        when (currentRoute) {
+          TutaKillaRoutes.ACTIVE_SESSION -> {
+            viewModel.stopTherapySession()
+            navController.popBackStack()
+          }
+          TutaKillaRoutes.DAY_RECORDING -> {
+            viewModel.closeRecordingStudio()
+            navController.popBackStack()
+          }
+          TutaKillaRoutes.SESSION_SELECT -> {
+            viewModel.stopPreviewPlayback()
+            navController.popBackStack(TutaKillaRoutes.PORTADA, inclusive = false)
+          }
+          TutaKillaRoutes.RECORDING -> {
+            viewModel.stopPreviewPlayback()
+            navController.popBackStack()
+          }
+          TutaKillaRoutes.LICENSE -> {
+            viewModel.clearActivationFeedback()
+            navController.popBackStack()
+          }
+          TutaKillaRoutes.INICIO_FIN -> {
+            navController.popBackStack(TutaKillaRoutes.PORTADA, inclusive = false)
+          }
+          else -> {
+            navController.popBackStack()
+          }
+        }
+      },
+      modifier = Modifier.align(Alignment.TopStart),
+    )
 
     AnimatedVisibility(
       visible = userBanner != null,

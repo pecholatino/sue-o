@@ -75,7 +75,7 @@ fun ActiveSessionScreen(
   val modeLabel =
     when (state.mode) {
       PlaybackMode.VOICE ->
-        "🔊 Ejecutar con voz - Tu voz de ${state.todayAffirmation.dayName} cada ${state.voiceIntervalSeconds} seg"
+        "🔊 Ejecutar con voz - Tu voz de ${state.todayAffirmation.dayName} cada ${state.voiceIntervalSeconds} seg (1.ª en 3 s)"
       PlaybackMode.MUSIC -> "🎵 Ejecutar con música - Tu música suave + tono binaural"
       PlaybackMode.SCREEN_ONLY -> "✨ solo pantalla - Solo luz + sonido"
     }
@@ -95,7 +95,7 @@ fun ActiveSessionScreen(
           .fillMaxWidth()
           .heightIn(min = maxHeight)
           .verticalScroll(rememberScrollState())
-          .padding(horizontal = 20.dp, vertical = 14.dp),
+          .padding(start = 20.dp, end = 20.dp, top = 60.dp, bottom = 14.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.SpaceBetween,
     ) {

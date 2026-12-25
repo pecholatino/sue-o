@@ -89,6 +89,7 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
 
   private companion object {
     const val START_FADE_IN_MS = 1500L
+    const val FIRST_VOICE_DELAY_MS = 3000L
     const val VOICE_TRANSITION_FADE_MS = 1400L
     const val HARDWARE_SILENCE_SETTLE_MS = 260L
     const val POST_VOICE_BREATH_MS = 220L
@@ -659,7 +660,7 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
         _therapyState.update { it.copy(phaseName = "BETA - Despierto") }
         binauralEngine.start(initialBeatHz = 14.0, initialGain = 0.0)
         binauralEngine.fadeIn(START_FADE_IN_MS)
-        animateLightEnvelope(target = 1.0, durationMs = START_FADE_IN_MS)
+        launchLightFade(target = 1.0, durationMs = START_FADE_IN_MS)
 
         if (isMusicLoopActive && musicFile != null) {
           sessionMusicPlayer.playFile(file = musicFile, volume = 0f, looping = true)
@@ -682,9 +683,12 @@ class TutaKillaViewModel(application: Application) : AndroidViewModel(applicatio
     voiceRepeatJob?.cancel()
     voiceRepeatJob =
       viewModelScope.launch {
+        var isFirstCycle = true
         while (isActive && _therapyState.value.isActive && !isClosingSession) {
-          // (a) Count interval ONLY while not paused
-          val completedInterval = delayWhileNotPaused(intervalSeconds * 1000L)
+          // (a) First voice plays after 3 s of background sound; subsequent repeats use user interval
+          val waitMs = if (isFirstCycle) FIRST_VOICE_DELAY_MS else intervalSeconds * 1000L
+          isFirstCycle = false
+          val completedInterval = delayWhileNotPaused(waitMs)
           if (!completedInterval || !isActive || !_therapyState.value.isActive || isClosingSession) break
 
           // (b) Smooth fade-out of frequencies, light (to 0.0), and optional music (1400 ms)
